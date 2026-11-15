@@ -259,3 +259,249 @@
     margin-right: auto;
   }
 }
+
+/* =========================================
+   DESKTOP TYPOGRAPHY — KUDOS
+   Improve readability without changing layout
+   ========================================= */
+
+@media (min-width: 761px) {
+
+  /* Shared labels and navigation */
+  .section-label,
+  .form-kicker,
+  .eyebrow {
+    font-size: 12px;
+  }
+
+  .nav a,
+  .login-button,
+  .nav-cta {
+    font-size: 14px;
+  }
+
+  .header-logo {
+    font-size: 27px;
+  }
+
+  .header-logo-image {
+    width: 43px;
+    height: 43px;
+  }
+
+  /* Landing page */
+  .description,
+  .about-description,
+  .creator-description {
+    font-size: 17px;
+  }
+
+  .feature-card p,
+  .step p {
+    font-size: 15px;
+  }
+
+  .feature-card h3,
+  .step h3 {
+    font-size: 21px;
+  }
+
+  .text-link,
+  .get-started-button {
+    font-size: 15px;
+  }
+
+  /* Onboarding and forms */
+  .setup-aside > p,
+  .auth-aside > p {
+    font-size: 15px;
+  }
+
+  .setup-step,
+  .back-link {
+    font-size: 14px;
+  }
+
+  .setup-card h2 {
+    font-size: 32px;
+  }
+
+  .form-intro {
+    font-size: 15px;
+  }
+
+  .field-label {
+    font-size: 13px;
+  }
+
+  .field-control {
+    font-size: 15px;
+  }
+
+  .choice-card strong {
+    font-size: 14px;
+  }
+
+  .choice-card span {
+    font-size: 12px;
+  }
+
+  /* Dashboard headings */
+  .section-page-heading h1 {
+    font-size: 32px;
+  }
+
+  .section-page-heading p {
+    font-size: 14px;
+  }
+
+  .section-card-heading h2 {
+    font-size: 21px;
+  }
+
+  /* Dashboard cards and information */
+  .profile-field > span {
+    font-size: 12px;
+  }
+
+  .profile-value {
+    font-size: 14px;
+  }
+
+  .helper-copy,
+  .panel-intro {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .metric-label {
+    font-size: 12px;
+  }
+
+  .planning-pill,
+  .planning-subject,
+  .subject-target-line > span {
+    font-size: 12px;
+  }
+
+  .subject-target-line select {
+    font-size: 12px;
+  }
+
+  .dashboard-disclaimer,
+  .prediction-note {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  /* Tables and smaller supporting information */
+  .grade-table-head {
+    font-size: 11px;
+  }
+
+  .grade-table-row {
+    font-size: 13px;
+  }
+
+  .grade-table-row strong {
+    font-size: 14px;
+  }
+
+  .record-sem,
+  .record-inputs label span,
+  .subject-edit-row label span {
+    font-size: 11px;
+  }
+
+  .history-edit-row > strong {
+    font-size: 13px;
+  }
+
+  .subject-manager-head strong {
+    font-size: 14px;
+  }
+
+  .subject-manager-head span,
+  .subject-structure-note p {
+    font-size: 12px;
+  }
+
+  .empty-state span {
+    font-size: 13px;
+  }
+
+  /* Profile, settings and messages */
+  .profile-hero-copy p,
+  .signout-panel p {
+    font-size: 13px;
+  }
+
+  .profile-fact-grid span {
+    font-size: 10px;
+  }
+
+  .profile-fact-grid strong {
+    font-size: 14px;
+  }
+
+  .inline-message {
+    font-size: 12px;
+  }
+
+  /* Buttons */
+  .primary-action,
+  .secondary-action,
+  .signout-button {
+    font-size: 13px;
+  }
+
+}
+
+/* Creator photo caption */
+
+.creator-photo-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.creator-photo-caption {
+  margin-top: 25px;
+  text-align: center;
+}
+
+.creator-photo-caption h3 {
+  font-family: Manrope, sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--deep-purple);
+  margin: 0 0 5px;
+}
+
+.creator-photo-caption p {
+  font-size: 13px;
+  color: #897b90;
+  margin: 0;
+  letter-spacing: 0.2px;
+}
+
+.creator-content .section-label {
+  margin-bottom: 12px;
+}
+
+.creator-description {
+  font-size: 16px;
+  line-height: 1.9;
+}
+
+.creator-signature {
+  line-height: 1.7;
+  margin-top: 25px;
+}
+
+@media (max-width: 680px) {
+  .creator-photo-caption {
+    margin-top: 20px;
+  }
+}

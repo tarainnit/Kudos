@@ -177,3 +177,85 @@
 @media(max-width:430px){.workspace-content{padding-left:11px;padding-right:11px}.workspace-topbar{padding:0 11px}.workspace-topbar-actions{gap:5px}.semester-pill{font-size:7px;padding:7px 8px}.topbar-profile-button{width:30px;height:30px}.section-page-heading h1{font-size:23px}.two-column,.subject-manager-fields,.profile-academic-edit{grid-template-columns:1fr}.subject-manager-fields .profile-field:first-child{grid-column:auto}.subject-summary-strip{gap:7px}.subject-summary-strip>div{padding:11px}.subject-manager-card{padding:14px}.profile-hero-card{align-items:flex-start}.profile-details-grid .panel,.form-panel,.grading-reference-panel,.note-panel{padding:16px}.history-edit-row{grid-template-columns:1fr 1fr}.history-edit-row>strong{grid-column:1/-1}.page-footer-actions{gap:8px}.page-footer-actions>span{max-width:42%;line-height:1.45}.page-footer-actions .primary-action,.subjects-page-actions .primary-action{min-width:130px}.signout-panel{align-items:flex-start;flex-direction:column}}
 .target-impossible-note{margin-top:10px;padding:9px 10px;border-radius:8px;background:#fbf1e9;color:#a17753;font-size:9px;line-height:1.5}
 .secondary-prediction-stat{margin-top:8px}
+
+/* Creator section with personal photograph */
+
+.creator-layout {
+  max-width: 950px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 65px;
+  text-align: left;
+}
+
+.creator-photo-wrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 230px;
+  height: 270px;
+  border-radius: 120px 120px 35px 35px;
+  background: #eaddec;
+  padding: 9px;
+  transform: rotate(-3deg);
+}
+
+.creator-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.creator-photo-decoration {
+  position: absolute;
+  right: -18px;
+  bottom: 20px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff8f0;
+  color: #a477a5;
+  font-size: 27px;
+  box-shadow: 0 5px 20px #39225915;
+}
+
+.creator-content {
+  max-width: 560px;
+}
+
+.creator-description {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* Mobile layout */
+@media (max-width: 680px) {
+  .header-logo {
+    font-size: 23px;
+  }
+
+  .header-logo-image {
+    width: 37px;
+    height: 37px;
+  }
+
+  .creator-layout {
+    flex-direction: column;
+    gap: 38px;
+    text-align: center;
+  }
+
+  .creator-photo-wrap {
+    width: 190px;
+    height: 225px;
+  }
+
+  .creator-description {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}

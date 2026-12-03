@@ -1,3 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-:root{font-family:'DM Sans',sans-serif;color:#392259;background:#f7f4ef;font-synthesis:none;text-rendering:optimizeLegibility;font-smooth:always;font-optical-sizing:auto;font-weight:400;--purple:#8a6fa6;--deep-purple:#392259;--cream:#f7f4ef;--pink:#f2b3d1;--gold:#f2c894;--ink:#342044;--muted:#786d80;--line:rgba(57,34,89,.13);--white:#fffdfa}
-*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}body{min-width:320px;background:var(--cream);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}a{color:inherit}::selection{background:#e9cde0;color:var(--deep-purple)}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+:root{font-family:'DM Sans',sans-serif;color:#342044;background:#f7f4ef;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.6;
+--purple:#8a6fa6;--deep:#392259;--cream:#f7f4ef;--pink:#f2b3d1;--pink-deep:#e28bb8;--gold:#f2c894;--ink:#342044;--muted:#6f6478;--line:rgba(57,34,89,.12);--white:#fffdfa;--soft:#f1eaf3;--ok:#4d7a5c;--warn:#a8663a;--bad:#a3453f}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}body{min-width:320px;background:var(--cream);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}::selection{background:#e9cde0;color:var(--deep)}
+:focus-visible{outline:2px solid var(--purple);outline-offset:2px}

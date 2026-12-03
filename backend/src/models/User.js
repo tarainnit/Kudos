@@ -16,22 +16,11 @@ const subjectSchema = new mongoose.Schema({
   structure: { type: String, enum: ['theory', 'practical'], required: true },
   targetGrade: { type: String, enum: ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D', 'F', null], default: null },
   actual: { type: assessmentSchema, default: () => ({}) },
-  simulated: { type: assessmentSchema, default: () => ({}) },
 })
 
 subjectSchema.pre('validate', function validateAssessmentLimits() {
-  for (const mode of ['actual', 'simulated']) {
-    const values = this[mode] || {}
-    const limits = { cap: 10, practical: 15, midterm: 30, endterm: 60 }
-    for (const [field, max] of Object.entries(limits)) {
-      const value = values[field]
-      if (value !== null && value !== undefined && value > max) {
-        this.invalidate(`${mode}.${field}`, `${field} cannot exceed ${max} marks.`)
-      }
-      if (this.structure === 'theory' && field === 'practical' && value !== null && value !== undefined) {
-        this.invalidate(`${mode}.practical`, 'Theory-only subjects do not have practical marks.')
-      }
-    }
+  if (this.structure === 'theory' && this.actual?.practical != null) {
+    this.invalidate('actual.practical', 'Theory-only subjects do not have practical marks.')
   }
 })
 
@@ -59,6 +48,8 @@ const profileSchema = new mongoose.Schema({
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 254 },
   passwordHash: { type: String, required: true, select: false },
+  // Bumped when the password changes so older sign-in tokens stop working.
+  tokenVersion: { type: Number, default: 0 },
   profile: { type: profileSchema, default: () => ({}) },
 }, { timestamps: true })
 

@@ -1,3 +1,5 @@
+import { asNumber, emptyAssessments, hasValue } from './academic'
+
 const API_ROOT = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '')
 
 export function getToken() {
@@ -20,12 +22,20 @@ export async function apiRequest(path, { method = 'GET', body, auth = true } = {
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     })
   } catch {
-    throw new Error('Could not reach the Kudos server. Start the backend and check your API URL.')
+    const error = new Error('Could not reach the Kudos server. Check your connection and try again.')
+    error.network = true
+    throw error
   }
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.message || 'The request could not be completed.')
+  if (!response.ok) {
+    const error = new Error(data.message || 'The request could not be completed.')
+    error.status = response.status
+    throw error
+  }
   return data
 }
+
+const text = (value) => (value === null || value === undefined ? '' : String(value))
 
 export function fromApiProfile(raw = {}) {
   return {
@@ -34,51 +44,52 @@ export function fromApiProfile(raw = {}) {
     graduationYear: raw.graduationYear ? String(raw.graduationYear) : '',
     courseDuration: String(raw.courseDuration || 4),
     semester: String(raw.currentSemester || raw.semester || 1),
-    scale: '10',
     historyMode: raw.historyMode || 'semesters',
-    previousSemesters: (raw.previousSemesters || []).map((item) => ({ sgpa: String(item.sgpa ?? ''), credits: String(item.credits ?? '') })),
-    existingCgpa: raw.existingCgpa === null || raw.existingCgpa === undefined ? '' : String(raw.existingCgpa),
-    completedCredits: raw.completedCredits === null || raw.completedCredits === undefined ? '' : String(raw.completedCredits),
+    previousSemesters: (raw.previousSemesters || []).map((item) => ({ sgpa: text(item.sgpa), credits: text(item.credits) })),
+    existingCgpa: text(raw.existingCgpa),
+    completedCredits: text(raw.completedCredits),
     targetCgpa: String(raw.targetCgpa ?? 9),
-    subjects: (raw.subjects || []).map((subject) => ({
-      name: subject.name || '',
-      credits: String(subject.credits ?? ''),
-      type: subject.structure || subject.type || 'theory',
-      targetGrade: subject.targetGrade || '',
-      actual: { cap: '', practical: '', midterm: '', endterm: '', ...(subject.actual || {}) },
-      simulated: { cap: '', practical: '', midterm: '', endterm: '', ...(subject.simulated || {}) },
-    })),
+    subjects: (raw.subjects || []).map((subject) => {
+      const actual = emptyAssessments()
+      Object.keys(actual).forEach((key) => { actual[key] = text(subject.actual?.[key]) })
+      return {
+        name: subject.name || '',
+        credits: text(subject.credits),
+        type: subject.structure || subject.type || 'theory',
+        targetGrade: subject.targetGrade || '',
+        actual,
+      }
+    }),
   }
 }
 
+const numberOrNull = (value) => (hasValue(value) && Number.isFinite(Number(value)) ? Number(value) : null)
+
 export function toApiProfile(profile) {
+  const semester = Number(profile.semester)
+  const useHistory = profile.historyMode === 'semesters'
   return {
     name: profile.name,
     avatarUrl: profile.avatarUrl || '',
     graduationYear: Number(profile.graduationYear),
     courseDuration: Number(profile.courseDuration),
-    currentSemester: Number(profile.semester),
-    scale: 10,
+    currentSemester: semester,
     historyMode: profile.historyMode,
-    previousSemesters: profile.historyMode === 'semesters'
-      ? (profile.previousSemesters || []).map((item, index) => ({ semester: index + 1, sgpa: item.sgpa === '' || item.sgpa == null ? null : Number(item.sgpa), credits: item.credits === '' || item.credits == null ? null : Number(item.credits) }))
+    // Never send more past-semester rows than the current semester allows.
+    previousSemesters: useHistory
+      ? (profile.previousSemesters || []).slice(0, Math.max(0, semester - 1)).map((item, index) => ({
+          semester: index + 1, sgpa: numberOrNull(item.sgpa), credits: numberOrNull(item.credits),
+        }))
       : [],
-    existingCgpa: profile.historyMode === 'cgpa' && profile.existingCgpa !== '' ? Number(profile.existingCgpa) : null,
-    completedCredits: profile.historyMode === 'cgpa' && profile.completedCredits !== '' ? Number(profile.completedCredits) : null,
-    targetCgpa: Number(profile.targetCgpa),
+    existingCgpa: useHistory ? null : numberOrNull(profile.existingCgpa),
+    completedCredits: useHistory ? null : numberOrNull(profile.completedCredits),
+    targetCgpa: asNumber(profile.targetCgpa),
     subjects: (profile.subjects || []).map((subject) => ({
-      name: subject.name,
-      credits: subject.credits === '' || subject.credits === null || subject.credits === undefined ? null : Number(subject.credits),
-      structure: subject.type,
+      name: subject.name || '',
+      credits: numberOrNull(subject.credits),
+      structure: subject.type || 'theory',
       targetGrade: subject.targetGrade || null,
-      actual: normalizeAssessments(subject.actual),
-      simulated: normalizeAssessments(subject.simulated),
+      actual: Object.fromEntries(Object.keys(emptyAssessments()).map((key) => [key, numberOrNull(subject.actual?.[key])])),
     })),
   }
-}
-
-function normalizeAssessments(values = {}) {
-  return Object.fromEntries(['cap', 'practical', 'midterm', 'endterm'].map((key) => [
-    key, values[key] === '' || values[key] === undefined || values[key] === null ? null : Number(values[key]),
-  ]))
 }

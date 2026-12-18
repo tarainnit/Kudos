@@ -22,7 +22,7 @@ app.use(express.json({ limit: '1mb' }))
 // Only the endpoints that check or create credentials are limited. /me runs on every page load and must not be.
 const limiterOptions = { standardHeaders: 'draft-8', legacyHeaders: false, message: { message: 'Too many attempts. Please wait a few minutes and try again.' } }
 const credentialLimiter = rateLimit({ ...limiterOptions, windowMs: 15 * 60 * 1000, limit: 30, skipSuccessfulRequests: true })
-const registerLimiter = rateLimit({ ...limiterOptions, windowMs: 60 * 60 * 1000, limit: 20 })
+const registerLimiter = rateLimit({ ...limiterOptions, windowMs: 60 * 60 * 1000, limit: 200 })
 app.use(['/api/auth/login', '/api/auth/email', '/api/auth/password'], credentialLimiter)
 app.use('/api/auth/register', registerLimiter)
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'Kudos API' }))

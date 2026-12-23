@@ -95,8 +95,8 @@ export default function SettingsPage({ email, onChangeEmail, onChangePassword, o
       <h2>Help and feedback</h2>
       <p className="muted">Found a bug, or want a new feature? Tell us.</p>
       {SUPPORT_EMAIL ? <div className="btn-grid">
-        <a className="btn btn-quiet" href={mailto('Kudos feedback', `Hi,\n\nMy feedback on Kudos:\n\n\n(Signed in as ${email})`)}><Icon name="mail" size={18} />Send feedback</a>
-        <a className="btn btn-quiet" href={mailto('Kudos feature request', `Hi,\n\nI'd love Kudos to:\n\n\n(Signed in as ${email})`)}><Icon name="spark" size={18} />Request a feature</a>
+        <a className="btn btn-quiet" href={mailto('Kudos feedback', `Hi,\n\nMy feedback on Kudos:\n`)}><Icon name="mail" size={18} />Send feedback</a>
+        <a className="btn btn-quiet" href={mailto('Kudos feature request', `Hi,\n\nI'd love Kudos to:\n`)}><Icon name="spark" size={18} />Request a feature</a>
       </div> : <p className="fine">Feedback email isn't set up yet.</p>}
     </section>
 

@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@500;600;700;800&display=swap');
 :root{font-family:'DM Sans',sans-serif;color:#342044;background:#f7f4ef;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.6;
 --purple:#8a6fa6;--deep:#392259;--cream:#f7f4ef;--pink:#f2b3d1;--pink-deep:#e28bb8;--gold:#f2c894;--ink:#342044;--muted:#6f6478;--line:rgba(57,34,89,.12);--white:#fffdfa;--soft:#f1eaf3;--ok:#4d7a5c;--warn:#a8663a;--bad:#a3453f}
-*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}body{min-width:320px;background:var(--cream);color:var(--ink)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth}body{min-width:320px;background:var(--cream);color:var(--ink)}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}::selection{background:#e9cde0;color:var(--deep)}
 :focus-visible{outline:2px solid var(--purple);outline-offset:2px}

@@ -182,7 +182,7 @@ export default function Overview({ profile, prefs }) {
       <section className="panel cur">
         <div className="panel-head">
           <div><h2>Current subjects</h2><p className="sub">{subjects.length ? `${Math.round(calc.currentCredits * 10) / 10} credits across ${subjects.length} subjects` : 'Nothing added yet'}</p></div>
-          <button className="btn btn-soft btn-sm" onClick={() => go(PAGES.subjects)}>Open<Icon name="chevR" size={16} /></button>
+          <button className="link open-link" onClick={() => go(PAGES.subjects)}>Open<Icon name="chevR" size={16} /></button>
         </div>
         {subjects.length === 0 ? (
           <div className="empty empty-sm">
@@ -233,7 +233,7 @@ export default function Overview({ profile, prefs }) {
 
       <div className="side-col">
         <aside className="notes" aria-label="Insights">
-          <h2 className="italic-title">Worth knowing</h2>
+          <h2>Worth knowing</h2>
           {notes.length === 0 ? <p className="muted">Insights appear once you have a semester or two on the board.</p> : (
             <ul>
               {notes.map((n, i) => <li key={i} className={`note note-${n.tone}`}>
@@ -261,7 +261,7 @@ export default function Overview({ profile, prefs }) {
           )}
           <h2>Jump back in</h2>
           <div className="action-list">
-            <button className="act act-primary" onClick={() => go(PAGES.subjects)}><span><Icon name="edit" size={18} /></span><b>Enter marks</b><small>Add what you've received</small></button>
+            <button className="act" onClick={() => go(PAGES.subjects)}><span><Icon name="edit" size={18} /></span><b>Enter marks</b><small>Add what you've received</small></button>
             <button className="act" onClick={() => { passTo({ plannerTab: 'whatif' }); go(PAGES.planner) }}><span><Icon name="sliders" size={18} /></span><b>Try a what-if</b><small>Slide SGPAs, see your CGPA</small></button>
             <button className="act" onClick={() => go(PAGES.planner)}><span><Icon name="route" size={18} /></span><b>Check your plan</b><small>What each semester needs</small></button>
             <button className="act" onClick={finish} disabled={!subjects.length}><span><Icon name="flag" size={18} /></span><b>Finish semester</b><small>Save it and move on</small></button>

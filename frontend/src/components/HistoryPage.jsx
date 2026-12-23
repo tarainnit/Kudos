@@ -53,7 +53,7 @@ export default function HistoryPage({ profile }) {
             <p className="sub">{record.credits !== null ? `${fmt(record.credits, 0)} credits` : ''}{detailed ? `${record.credits !== null ? ', ' : ''}${plural(record.subjects.length, 'subject')}` : record.credits !== null ? ', no subject details' : 'No details'}</p>
           </div>
           <div className="hist-num"><b>{record.sgpa !== null ? fmt(record.sgpa) : '–'}</b><small>SGPA</small></div>
-          {detailed ? <Icon name="chevR" size={18} className="hist-chev" /> : <div className="hist-num"><b>{record.cgpa !== null ? fmt(record.cgpa) : '–'}</b><small>CGPA</small></div>}
+          {detailed ? <Icon name="chevR" size={18} className="hist-chev" /> : <div className="hist-num hist-cgpa"><b>{record.cgpa !== null ? fmt(record.cgpa) : '–'}</b><small>CGPA</small></div>}
         </>
         return <article key={record.sem} className={`hist-item${isOpen ? ' is-open' : ''}`}>
           {detailed

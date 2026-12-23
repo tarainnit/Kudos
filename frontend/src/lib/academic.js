@@ -57,6 +57,9 @@ export function gradeForMarks(marks) {
   return GRADE_BANDS.find((band) => total >= band.min) || GRADE_BANDS[GRADE_BANDS.length - 1]
 }
 
+// Three quiet groups that colour grades and subject cards: 1 excellent, 2 good, 3 average and below.
+export const gradeTier = (band) => (band.max >= 9 ? 1 : band.max >= 7 ? 2 : 3)
+
 export function gradeForPoint(point) {
   if (!Number.isFinite(point) || point <= 0) return GRADE_BANDS[GRADE_BANDS.length - 1]
   return GRADE_BANDS.filter((band) => band.max >= point && band.max > 0).sort((a, b) => a.max - b.max)[0] || GRADE_BANDS[0]

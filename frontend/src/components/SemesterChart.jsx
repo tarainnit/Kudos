@@ -40,6 +40,9 @@ export default function SemesterChart({ rows, target, show = 'both', selected, o
   if (psgStart) psgPts.push([x(psgStart.i), y(psgStart.v)])
   rows.forEach((r, i) => { if (r.state === 'future' && Number.isFinite(r.psgpa)) psgPts.push([x(i), y(r.psgpa)]) })
 
+  // The latest figures live in the legend, beside their colour, so no number ever sits on a line.
+  const latest = cur && Number.isFinite(cur.r.sgpa) ? cur.r.sgpa : lastDone?.r.sgpa
+
   const onMove = (e) => {
     const box = e.currentTarget.getBoundingClientRect()
     const i = Math.min(rows.length - 1, Math.max(0, Math.floor((e.clientX - box.left - m.l) / bw)))
@@ -50,9 +53,9 @@ export default function SemesterChart({ rows, target, show = 'both', selected, o
 
   return (
     <div className="chart" ref={wrap}>
-      {!compact && <div className="legend" aria-hidden="true">
-        {showS && <span><i className="key key-s" />SGPA</span>}
-        {showC && <span><i className="key key-c" />CGPA</span>}
+      {!compact && <div className="legend">
+        {showS && <span><i className="key key-s" />SGPA{latest !== undefined && <b>{fmt(latest)}</b>}</span>}
+        {showC && <span><i className="key key-c" />CGPA{lastDone && <b>{fmt(lastDone.r.cgpa)}</b>}</span>}
         {showC && projPts.length > 1 && <span><i className="key key-cp" />Projected</span>}
       </div>}
       {w > 0 && (
@@ -94,8 +97,6 @@ export default function SemesterChart({ rows, target, show = 'both', selected, o
               <g key={`s${i}`}><circle cx={x(i)} cy={y(r.sgpa)} r="6.5" className="ring-s" /><circle cx={x(i)} cy={y(r.sgpa)} r="4.5" fill="var(--c-sgpa)" /></g>
             ))}
 
-            {showC && lastDone && <text x={x(lastDone.i)} y={y(lastDone.r.cgpa) + 22} textAnchor="middle" className="val">{fmt(lastDone.r.cgpa)}</text>}
-            {showS && cur && Number.isFinite(cur.r.sgpa) && <text x={x(cur.i)} y={y(cur.r.sgpa) - 14} textAnchor="middle" className="val">{small ? fmt(cur.r.sgpa) : `${fmt(cur.r.sgpa)} so far`}</text>}
 
             {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={m.t - 6} y2={m.t + ih} className="cross" />}
             {rows.map((r, i) => (

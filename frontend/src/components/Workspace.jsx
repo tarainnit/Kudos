@@ -1,6 +1,6 @@
 import logo from '../assets/logo/logo.png'
 import Link from './Link'
-import { Icon } from './ui'
+import { Glide, Icon } from './ui'
 import Overview from './Overview'
 import SubjectsPage from './SubjectsPage'
 import Planner from './Planner'
@@ -26,6 +26,7 @@ export default function Workspace({ page, profile, setProfile, email, saveState,
 
   return <div className="shell">
     <aside className="side">
+      <Glide on={page} />
       <Link to={PAGES.overview} className="brand"><img src={logo} alt="" /><span>Kudos<i>.</i></span></Link>
       <nav className="nav" aria-label="Main">{MAIN_NAV.map((n) => item(n))}</nav>
       <div className="side-foot">
@@ -44,7 +45,7 @@ export default function Workspace({ page, profile, setProfile, email, saveState,
     </header>
 
     <main className="main" id="main">
-      <div className="page">
+      <div className="page" key={page}>
         {page === 'overview' && <Overview profile={profile} prefs={prefs} />}
         {page === 'subjects' && <SubjectsPage profile={profile} setProfile={setProfile} prefs={prefs} />}
         {page === 'planner' && <Planner profile={profile} setProfile={setProfile} />}
@@ -55,6 +56,6 @@ export default function Workspace({ page, profile, setProfile, email, saveState,
       </div>
     </main>
 
-    <nav className="bottomnav" aria-label="Main">{PHONE_NAV.map((n) => item(n, true))}</nav>
+    <nav className="bottomnav" aria-label="Main"><Glide on={page} />{PHONE_NAV.map((n) => item(n, true))}</nav>
   </div>
 }

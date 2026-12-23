@@ -3,7 +3,7 @@ import SubjectFields from './SubjectFields'
 import { Confetti, GradeBadge, Icon, Mascot, Modal, Ring } from './ui'
 import { handoff, passTo } from '../lib/nav'
 import {
-  assessmentAims, calculateProfile, cleanDecimal, finishSemester, fmt, gradeForPoint, makeBlankSubject, marksText, semesterSummary, subjectAssessment,
+  assessmentAims, calculateProfile, cleanDecimal, finishSemester, fmt, gradeForPoint, gradeTier, makeBlankSubject, marksText, semesterSummary, subjectAssessment,
 } from '../lib/academic'
 
 const AIM_GRADES = ['A+', 'A', 'B+', 'B']
@@ -13,7 +13,7 @@ function SubjectCard({ subject, index, open, onToggle, patch, setMark, remove, s
   const summary = subjectAssessment(subject)
   const targetGrade = subject.targetGrade || suggested?.grade || ''
   const only = summary.missing.length === 1 ? summary.missing[0] : null
-  return <article className={`subject${summary.complete ? ' is-done' : ''}${open ? ' is-open' : ''}`} id={`subject-${index}`} style={{ order: index }}>
+  return <article className={`subject${summary.complete ? ` is-done tier-${gradeTier(summary.grade)}` : ''}${open ? ' is-open' : ''}`} id={`subject-${index}`} style={{ order: index }}>
     <header className="subject-head">
       <div>
         <h3>{subject.name || 'Untitled subject'} <span className="cr" title="Credits">({subject.credits || '?'})</span></h3>

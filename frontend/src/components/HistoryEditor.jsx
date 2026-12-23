@@ -1,3 +1,4 @@
+import { Glide } from './ui'
 import { cleanDecimal } from '../lib/academic'
 
 const blank = { sgpa: '', credits: '' }
@@ -16,8 +17,9 @@ export default function HistoryEditor({ profile, setProfile }) {
 
   return <div className="stack">
     <div className="segmented" role="group" aria-label="How to enter your past results">
-      <button type="button" className={profile.historyMode === 'semesters' ? 'on' : ''} onClick={() => set('historyMode', 'semesters')}>By semester</button>
-      <button type="button" className={profile.historyMode === 'cgpa' ? 'on' : ''} onClick={() => set('historyMode', 'cgpa')}>Just my CGPA</button>
+      <Glide on={profile.historyMode} />
+      <button type="button" aria-pressed={profile.historyMode === 'semesters'} className={profile.historyMode === 'semesters' ? 'on' : ''} onClick={() => set('historyMode', 'semesters')}>By semester</button>
+      <button type="button" aria-pressed={profile.historyMode === 'cgpa'} className={profile.historyMode === 'cgpa' ? 'on' : ''} onClick={() => set('historyMode', 'cgpa')}>Just my CGPA</button>
     </div>
 
     {profile.historyMode === 'cgpa' ? <div className="grid2">

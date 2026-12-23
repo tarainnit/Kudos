@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import happy from '../assets/mascot/happy.png'
 import wink from '../assets/mascot/wink.png'
 import smile from '../assets/mascot/smile.png'
 import sleepy from '../assets/mascot/sleepy.png'
+import { GRADE_BANDS, gradeTier } from '../lib/academic'
 
 /* ---------- icons (24px grid, 1.75 stroke) ---------- */
 const PATHS = {
@@ -61,9 +62,33 @@ export function Mascot({ kind = 'wink', size = 96, hop = true, className = '', a
 }
 
 /* ---------- small controls ---------- */
+// The highlight behind the chosen tab. It finds the active item in its parent and glides to it.
+export function Glide({ on }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const pill = ref.current
+    const box = pill?.parentElement
+    if (!box) return undefined
+    const place = () => {
+      const item = box.querySelector("[aria-current='page'], [aria-pressed='true']")
+      if (!item || !item.offsetWidth) { pill.style.opacity = 0; return }
+      let x = 0
+      let y = 0
+      for (let el = item; el && el !== box; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop }
+      Object.assign(pill.style, { opacity: 1, width: `${item.offsetWidth}px`, height: `${item.offsetHeight}px`, transform: `translate(${x}px, ${y}px)` })
+    }
+    place()
+    const frame = requestAnimationFrame(() => pill.classList.add('ready')) // no glide on first paint
+    const watch = new ResizeObserver(place)
+    watch.observe(box)
+    return () => { cancelAnimationFrame(frame); watch.disconnect() }
+  }, [on])
+  return <i className="glide" ref={ref} aria-hidden="true" />
+}
 export function Seg({ value, onChange, options, label }) {
   return (
     <div className="seg" role="group" aria-label={label}>
+      <Glide on={value} />
       {options.map((o) => (
         <button key={o.value} type="button" className={value === o.value ? 'on' : ''} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>
       ))}
@@ -86,9 +111,9 @@ export function Stepper({ value, onChange, step = 1, min = 0, max = 100, format 
     </div>
   )
 }
-const TONES = { 'A+': 'g1', A: 'g2', 'B+': 'g3', B: 'g3', 'C+': 'g4', C: 'g4', D: 'g4', F: 'g4' }
 export function GradeBadge({ grade, size = 'md' }) {
-  return <span className={`grade ${TONES[grade] || 'g4'} grade-${size}`}>{grade}</span>
+  const band = GRADE_BANDS.find((b) => b.grade === grade) || GRADE_BANDS[GRADE_BANDS.length - 1]
+  return <span className={`grade tier-${gradeTier(band)}${grade === 'A+' ? ' top' : ''} grade-${size}`}>{grade}</span>
 }
 export function Ring({ done, total, size = 44 }) {
   const r = (size - 6) / 2

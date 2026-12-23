@@ -5,12 +5,12 @@ import { fmt } from '../lib/academic'
 /* rows: [{ sem, state: 'done'|'current'|'future', sgpa, cgpa, psgpa, pcgpa }]
    done: sgpa + cgpa are results.  current: sgpa is provisional.  future: psgpa/pcgpa are projections.
    Two series on ONE axis: SGPA (purple) and CGPA (pink). The target is a dashed reference line. */
-export default function SemesterChart({ rows, target, show = 'both', selected, onSelect }) {
+export default function SemesterChart({ rows, target, show = 'both', selected, onSelect, compact = false }) {
   const wrap = useRef(null)
   const w = useWidth(wrap)
   const [hover, setHover] = useState(null)
   const small = w < 520
-  const H = small ? 250 : 300
+  const H = compact ? 170 : small ? 180 : 210
   const m = { l: small ? 30 : 38, r: small ? 54 : 78, t: 20, b: 34 }
   const iw = Math.max(10, w - m.l - m.r)
   const ih = H - m.t - m.b
@@ -50,12 +50,11 @@ export default function SemesterChart({ rows, target, show = 'both', selected, o
 
   return (
     <div className="chart" ref={wrap}>
-      <div className="legend" aria-hidden="true">
+      {!compact && <div className="legend" aria-hidden="true">
         {showS && <span><i className="key key-s" />SGPA</span>}
         {showC && <span><i className="key key-c" />CGPA</span>}
-        {showC && projPts.length > 1 && <span><i className="key key-cp" />Projected CGPA</span>}
-        <span><i className="key key-t" />Target</span>
-      </div>
+        {showC && projPts.length > 1 && <span><i className="key key-cp" />Projected</span>}
+      </div>}
       {w > 0 && (
         <div className="chart-box" style={{ height: H }}>
           <svg width={w} height={H} role="img" aria-label={`Semester performance chart. Target CGPA ${fmt(target)}.`} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>

@@ -8,11 +8,11 @@ export default function AcademicProfile({ profile, setProfile }) {
   const maxSemester = Number(profile.courseDuration) * 2
 
   return <div className="stack-lg">
-    <header className="page-head"><div><h1>Academic profile</h1><p className="sub">Your course details and past results. Changes save automatically.</p></div></header>
+    <header className="page-head"><div><h1>Academic profile</h1><p className="sub">Changes save automatically.</p></div></header>
 
     <section className="card stack">
       <h2>Your course</h2>
-      <div className="grid2">
+      <div className="grid2 pair">
         <label className="field"><span className="label">Course length</span>
           <select className="input" value={profile.courseDuration} onChange={(e) => setDuration(e.target.value)}><option value="3">3 years</option><option value="4">4 years</option><option value="5">5 years</option></select></label>
         <label className="field"><span className="label">Graduation year</span>

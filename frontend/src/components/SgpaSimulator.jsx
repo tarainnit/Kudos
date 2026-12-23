@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Link from './Link'
 import { Chip, GradeBadge, Mascot } from './ui'
 import { PAGES } from '../lib/nav'
-import { calculateProfile, cleanDecimal, defaultSimMarks, fmt, performanceRatio, simulatedSubject, subjectAssessment } from '../lib/academic'
+import { calculateProfile, cleanDecimal, defaultSimMarks, fmt, marksText, performanceRatio, simulatedSubject, subjectAssessment } from '../lib/academic'
 
 const SHORT = { cap: 'CAP', practical: 'Practical', midterm: 'Midterm', endterm: 'End-term' }
 const Num = ({ value }) => { const [whole, decimals] = fmt(value).split('.'); return <span className="bignum pred-num"><span className="i">{whole}</span><span className="d">.{decimals}</span></span> }
@@ -30,34 +30,34 @@ export default function SgpaSimulator({ profile }) {
   return <>
     <div className="pred-top">
       <div className="pred-result">
-        <p className="hero-label">Simulated SGPA this semester</p>
+        <p className="hero-label">SGPA this semester</p>
         <Num value={calc.currentSgpa} />
         <p className="pred-gap">{allGraded ? <Chip tone="lav">CGPA would be {fmt(calc.projectedCgpa)}</Chip> : <Chip tone="amber">Fill in every mark to include all subjects</Chip>}</p>
       </div>
-      <p className="muted pred-note">Marks you've already entered stay as they are. The rest start at {Math.round(ratio * 100)}% of the maximum, {ratio === 0.8 ? 'a placeholder until you enter some marks' : 'your average so far'}.</p>
+      <p className="muted pred-note">Shaded marks are the ones you've entered. Change the rest to see what happens.</p>
     </div>
 
     <ul className="whatif">
       {subjects.map((subject, index) => {
         const summary = subjectAssessment(simulated[index])
         return <li key={index}>
-          <div className="wi-name"><b>{subject.name || 'Untitled subject'}</b><small>{subject.credits || '?'} credits</small></div>
-          <div className="wi-fields">
+          <div className="wi-name"><b>{subject.name || 'Untitled subject'} <span className="cr">({subject.credits || '?'})</span></b></div>
+          <div className="wi-grade">{summary.complete ? <><small>{marksText(summary.marks)}/100, {summary.grade.max} GP</small><GradeBadge grade={summary.grade.grade} /></> : <small>incomplete</small>}</div>
+          <div className="marks">
             {summary.fields.map((field) => {
               const real = subject.actual?.[field.key]
-              if (real !== undefined && real !== '' && real !== null && Number.isFinite(Number(real))) {
-                return <span className="locked" key={field.key}><em>{SHORT[field.key]}</em>{real}<small>/{field.max}</small></span>
-              }
-              return <label className="wi-in" key={field.key}><em>{SHORT[field.key]}</em>
-                <input className="input" inputMode="decimal" aria-label={`${subject.name || 'Subject'} ${field.label}`} value={marks[index]?.[field.key] ?? ''} onChange={(e) => setMark(index, field.key, e.target.value, field.max)} />
-                <small>/{field.max}</small></label>
+              const locked = real !== undefined && real !== '' && real !== null && Number.isFinite(Number(real))
+              return <label className="mark" key={field.key}>
+                <span>{SHORT[field.key]}<em>/{field.max}</em></span>
+                <input className={`input${locked ? ' filled' : ''}`} inputMode="decimal" readOnly={locked} aria-label={`${subject.name || 'Subject'} ${field.label} out of ${field.max}${locked ? ', already entered' : ''}`}
+                  value={locked ? real : marks[index]?.[field.key] ?? ''} onChange={(e) => setMark(index, field.key, e.target.value, field.max)} />
+              </label>
             })}
           </div>
-          <div className="wi-grade">{summary.complete ? <><GradeBadge grade={summary.grade.grade} /><small>{summary.marks.toFixed(1)}</small></> : <small>incomplete</small>}</div>
         </li>
       })}
     </ul>
-    <button className="btn-text" onClick={() => setMarks(subjects.map((subject) => defaultSimMarks(subject, ratio)))}>Reset</button>
-    <p className="fine">Nothing here is saved.</p>
+    <div className="row-gap"><button className="btn-text" onClick={() => setMarks(subjects.map((subject) => defaultSimMarks(subject, ratio)))}>Reset</button><span className="fine">Nothing here is saved.</span></div>
+
   </>
 }

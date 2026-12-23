@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Link from './Link'
 import { GradeBadge, Icon, Mascot } from './ui'
 import { PAGES } from '../lib/nav'
-import { baselineBefore, fmt, semesterRecords } from '../lib/academic'
+import { baselineBefore, fmt, marksText, semesterRecords } from '../lib/academic'
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -11,12 +11,12 @@ function Detail({ record }) {
   if (record.subjects.length === 0) return <p className="hist-note">No subjects were saved for this semester.</p>
   return <div className="hist-body">
     <table className="data-table">
-      <thead><tr><th>Subject</th><th className="num">Credits</th><th className="num">Total</th><th className="num">Points</th><th className="num">Grade</th></tr></thead>
+      <thead><tr><th>Subject</th><th className="num">Credits</th><th className="num">Total</th><th className="num">GP</th><th className="num">Grade</th></tr></thead>
       <tbody>
         {record.subjects.map((subject, i) => <tr key={i}>
           <th scope="row">{subject.name || 'Untitled subject'}</th>
           <td className="num">{subject.credits || '–'}</td>
-          <td className="num">{subject.marks !== null ? subject.marks.toFixed(1) : '–'}</td>
+          <td className="num">{subject.marks !== null ? marksText(subject.marks) : '–'}</td>
           <td className="num">{subject.band ? subject.band.max : '–'}</td>
           <td className="num">{subject.band ? <GradeBadge grade={subject.band.grade} /> : '–'}{subject.assumed && <span className="assumed">assumed</span>}</td>
         </tr>)}

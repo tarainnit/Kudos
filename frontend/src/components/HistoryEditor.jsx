@@ -16,8 +16,8 @@ export default function HistoryEditor({ profile, setProfile }) {
 
   return <div className="stack">
     <div className="segmented" role="group" aria-label="How to enter your past results">
-      <button type="button" className={profile.historyMode === 'semesters' ? 'on' : ''} onClick={() => set('historyMode', 'semesters')}>Semester by semester</button>
-      <button type="button" className={profile.historyMode === 'cgpa' ? 'on' : ''} onClick={() => set('historyMode', 'cgpa')}>I know my CGPA</button>
+      <button type="button" className={profile.historyMode === 'semesters' ? 'on' : ''} onClick={() => set('historyMode', 'semesters')}>By semester</button>
+      <button type="button" className={profile.historyMode === 'cgpa' ? 'on' : ''} onClick={() => set('historyMode', 'cgpa')}>Just my CGPA</button>
     </div>
 
     {profile.historyMode === 'cgpa' ? <div className="grid2">
@@ -26,12 +26,12 @@ export default function HistoryEditor({ profile, setProfile }) {
       <label className="field"><span className="label">Credits completed</span>
         <input className="input" inputMode="decimal" placeholder="e.g. 44" value={profile.completedCredits} onChange={(e) => set('completedCredits', cleanDecimal(e.target.value))} /></label>
     </div> : count === 0 ? <p className="muted">You're in your first semester, so there's nothing to add yet.</p>
-      : <div className="stack-sm">{rows.map((row, index) => <div className="history-row" key={index}>
-        <strong>Semester {index + 1}</strong>
-        <label className="field"><span className="label">SGPA</span>
-          <input className="input" inputMode="decimal" placeholder="8.50" value={row.sgpa} onChange={(e) => setRow(index, 'sgpa', e.target.value)} /></label>
-        <label className="field"><span className="label">Credits</span>
-          <input className="input" inputMode="decimal" placeholder="24" value={row.credits} onChange={(e) => setRow(index, 'credits', e.target.value)} /></label>
+      : <div className="past">
+        <div className="past-row past-head" aria-hidden="true"><span>Semester</span><span>SGPA</span><span>Credits</span></div>
+        {rows.map((row, index) => <div className="past-row" key={index}>
+        <strong>{index + 1}</strong>
+        <input className="input" inputMode="decimal" placeholder="8.50" aria-label={`Semester ${index + 1} SGPA`} value={row.sgpa} onChange={(e) => setRow(index, 'sgpa', e.target.value)} />
+        <input className="input" inputMode="decimal" placeholder="24" aria-label={`Semester ${index + 1} credits`} value={row.credits} onChange={(e) => setRow(index, 'credits', e.target.value)} />
       </div>)}</div>}
   </div>
 }

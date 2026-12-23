@@ -1,4 +1,4 @@
-import { Mascot } from './ui'
+import { Icon, Mascot } from './ui'
 import { fmt } from '../lib/academic'
 
 // The hero's "journey ruler": a CGPA scale with the semesters already behind you,
@@ -15,9 +15,9 @@ export default function Ruler({ current, target, past }) {
       {past.slice(0, -1).map((v, i) => (
         <span key={i} className="ruler-dot" style={{ left: pct(v) }} data-tip={`After semester ${i + 1}: ${fmt(v)}`} tabIndex={0} aria-label={`After semester ${i + 1}: ${fmt(v)}`} />
       ))}
-      <div className="ruler-flag" style={{ left: pct(target) }}><span>Target {fmt(target)}</span></div>
+      <div className="ruler-flag" style={{ left: pct(target) }}><Icon name="flag" size={16} /></div>
       <div className="ruler-now" style={{ left: pct(current) }}>
-        <Mascot kind="happy" size={50} className="ruler-mascot" />
+        <Mascot kind="happy" size={34} className="ruler-mascot" />
         <i />
       </div>
       {ticks.map((t) => <span key={t} className="ruler-tick" style={{ left: pct(t) }}>{t}</span>)}

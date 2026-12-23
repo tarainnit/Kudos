@@ -29,6 +29,7 @@ export const cleanDecimal = (text) => {
   return rest.length ? `${whole}.${rest.join('')}` : whole
 }
 export const fmt = (value, digits = 2) => (Number.isFinite(value) ? value.toFixed(digits) : '—')
+export const marksText = (value) => String(Math.round(value * 10) / 10) // 87, 92.5
 export const roundUp = (value) => Math.ceil(value * 100 - 1e-9) / 100 // "at least" figures round up
 
 // ---------- subjects ----------
@@ -224,9 +225,9 @@ export function performanceRatio(subjects) {
 
 // Starting guesses for the components that have no marks yet, at the given score ratio.
 export function defaultSimMarks(subject, ratio) {
-  const done = enteredFields(subject)
+  const done = enteredFields(subject).map((field) => field.key)
   const sim = {}
-  ASSESSMENT_FIELDS(subject.type).forEach((field) => { if (!done.includes(field)) sim[field.key] = String(Math.round(ratio * field.max)) })
+  ASSESSMENT_FIELDS(subject.type).forEach((field) => { if (!done.includes(field.key)) sim[field.key] = String(Math.round(ratio * field.max)) })
   return sim
 }
 

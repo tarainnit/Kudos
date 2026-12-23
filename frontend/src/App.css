@@ -59,3 +59,10 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:800}h2{font-size:20px;font-weigh
 .history-row{grid-template-columns:1fr 1fr}.history-row>strong{grid-column:1/-1;padding:0}.split-row{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .forgot{margin:-8px 0 0;text-align:right;font-size:14px}
+
+/* past results: one tidy line per semester, same columns top to bottom */
+.past{display:flex;flex-direction:column;gap:8px}
+.past-row{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center}
+.past-row strong{font-family:Manrope,sans-serif;font-size:16px;color:var(--deep)}
+.past-head{font-size:13px;font-weight:600;color:var(--muted)}
+.setup-card .segmented,.auth-card .segmented{max-width:100%}

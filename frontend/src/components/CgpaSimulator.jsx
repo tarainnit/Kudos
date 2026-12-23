@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Chip, Icon, Stepper } from './ui'
 import SemesterChart from './SemesterChart'
-import { calculateProfile, defaultSimRows, fmt, goalPlan, semesterHistory, simulate, steadySgpa } from '../lib/academic'
+import { calculateProfile, defaultSimRows, fmt, semesterHistory, simulate, steadySgpa } from '../lib/academic'
 
 const Num = ({ value }) => { const [whole, decimals] = fmt(value).split('.'); return <span className="bignum pred-num"><span className="i">{whole}</span><span className="d">.{decimals}</span></span> }
 
@@ -15,7 +15,6 @@ export default function CgpaSimulator({ profile }) {
   const matched = steadySgpa(profile, shown)
   const last = shown[shown.length - 1]
   const credits = Number(rows[0]?.credits) || 20
-  const plan = useMemo(() => goalPlan(profile), [profile])
   const calc = useMemo(() => calculateProfile(profile), [profile])
   const history = useMemo(() => semesterHistory(profile), [profile])
 
@@ -34,37 +33,40 @@ export default function CgpaSimulator({ profile }) {
   ]
 
   return <>
-    <div className="pred-top">
+    <div className="whatif-top">
       <div className="pred-result">
         <p className="hero-label">CGPA after semester {last?.semester}</p>
         <Num value={result.final} />
         {gap !== null && <p className="pred-gap">{gap >= 0
-          ? <Chip tone="green" icon="check">{fmt(gap)} above your {fmt(target)} target</Chip>
-          : <Chip tone="amber" icon="flag">{fmt(-gap)} short of your {fmt(target)} target</Chip>}</p>}
+          ? <Chip tone="green" icon="check">{fmt(gap)} above target</Chip>
+          : <Chip tone="amber" icon="flag">{fmt(-gap)} short of {fmt(target)}</Chip>}</p>}
       </div>
-      <div className="pred-controls">
-        {rows.length > 1 && <label className="field"><span>Semesters to simulate</span>
-          <select className="input" value={count} onChange={(e) => setCount(Number(e.target.value))}>
-            {rows.map((_, i) => <option key={i} value={i + 1}>{i + 1 === rows.length ? `All ${rows.length} remaining` : `Next ${i + 1}`}</option>)}
-          </select></label>}
-        <div className="field"><span>Credits per semester</span><Stepper label="credits per semester" value={credits} min={10} max={40} onChange={setCredits} /></div>
-      </div>
+      <figure className="pred-chart">
+        <figcaption>Your CGPA as you move the sliders</figcaption>
+        <SemesterChart rows={chartRows} target={target} show="cgpa" selected={null} compact />
+      </figure>
     </div>
 
     <ul className="sliders">
       {shown.map((row, index) => <li key={row.semester}>
-        <b>Semester {row.semester}</b>
+        <b>Sem {row.semester}</b>
         <input type="range" min="0" max="10" step="0.05" value={row.sgpa} style={{ '--p': `${Number(row.sgpa) * 10}%` }} aria-label={`SGPA for semester ${row.semester}`} onChange={(e) => update(index, { sgpa: Number(e.target.value) })} />
         <span className="slider-val">{Number(row.sgpa).toFixed(2)}</span>
-        <span className="slider-after">CGPA {fmt(result.after[index])}</span>
+        <span className="slider-after">CGPA <strong>{fmt(result.after[index])}</strong></span>
       </li>)}
     </ul>
 
-    <div className="row-gap">
-      {matched !== null && <button className="btn btn-soft" onClick={() => setRows((cur) => cur.map((row, i) => (i < count ? { ...row, sgpa: matched } : row)))}><Icon name="target" size={18} />Set these to {fmt(matched)} to reach {fmt(target)}</button>}
-      <button className="btn-text" onClick={reset}>Reset</button>
+    <div className="pred-controls">
+      {rows.length > 1 && <label className="field"><span>Look ahead</span>
+        <select className="input" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+          {rows.map((_, i) => <option key={i} value={i + 1}>{i + 1 === rows.length ? `All ${rows.length} left` : `${i + 1} sem${i ? 's' : ''}`}</option>)}
+        </select></label>}
+      <div className="field"><span>Credits a semester</span><Stepper label="credits per semester" value={credits} min={10} max={40} onChange={setCredits} /></div>
     </div>
-    <p className="fine">Nothing here is saved.</p>
-    {plan && <div className="pred-chart"><SemesterChart rows={chartRows} target={target} show="both" selected={null} /></div>}
+    <div className="row-gap">
+      {matched !== null && <button className="btn btn-soft" onClick={() => setRows((cur) => cur.map((row, i) => (i < count ? { ...row, sgpa: matched } : row)))}><Icon name="target" size={18} />Reach {fmt(target)} with {fmt(matched)} each</button>}
+      <button className="btn-text" onClick={reset}>Reset</button>
+      <span className="fine">Nothing here is saved.</span>
+    </div>
   </>
 }

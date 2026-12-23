@@ -3,7 +3,7 @@ import SubjectFields from './SubjectFields'
 import { Confetti, GradeBadge, Icon, Mascot, Modal, Ring } from './ui'
 import { handoff, passTo } from '../lib/nav'
 import {
-  assessmentAims, calculateProfile, cleanDecimal, finishSemester, fmt, gradeForPoint, makeBlankSubject, semesterSummary, subjectAssessment,
+  assessmentAims, calculateProfile, cleanDecimal, finishSemester, fmt, gradeForPoint, makeBlankSubject, marksText, semesterSummary, subjectAssessment,
 } from '../lib/academic'
 
 const AIM_GRADES = ['A+', 'A', 'B+', 'B']
@@ -13,33 +13,34 @@ function SubjectCard({ subject, index, open, onToggle, patch, setMark, remove, s
   const summary = subjectAssessment(subject)
   const targetGrade = subject.targetGrade || suggested?.grade || ''
   const only = summary.missing.length === 1 ? summary.missing[0] : null
-  return <article className={`subject${summary.complete ? ' is-done' : ''}${open ? ' is-open' : ''}`} id={`subject-${index}`}>
+  return <article className={`subject${summary.complete ? ' is-done' : ''}${open ? ' is-open' : ''}`} id={`subject-${index}`} style={{ order: index }}>
     <header className="subject-head">
       <div>
-        <h3>{subject.name || 'Untitled subject'}</h3>
-        <p>{subject.credits || '?'} credits, {subject.type === 'practical' ? 'theory with practical' : 'theory only'}</p>
+        <h3>{subject.name || 'Untitled subject'} <span className="cr" title="Credits">({subject.credits || '?'})</span></h3>
+        {summary.complete && <p className="score"><b>{marksText(summary.marks)}</b>/100<i /><b>{summary.grade.max}</b> GP</p>}
       </div>
+      <button className={`icon-btn${open ? ' on' : ''}`} onClick={onToggle} aria-expanded={open} aria-label={`Edit ${subject.name || 'subject'}`} title="Edit subject"><Icon name="edit" size={16} /></button>
       {summary.complete
-        ? <div className="result"><GradeBadge grade={summary.grade.grade} size="lg" /><small><b>{summary.grade.max}</b> grade points<br />{summary.marks.toFixed(1)} out of 100</small></div>
-        : <Ring done={summary.enteredCount} total={summary.fields.length} size={46} />}
+        ? <GradeBadge grade={summary.grade.grade} size="lg" />
+        : <Ring done={summary.enteredCount} total={summary.fields.length} size={40} />}
     </header>
 
     <div className="marks">
       {summary.fields.map((field) => {
         const value = subject.actual?.[field.key] ?? ''
         return <label className="mark" key={field.key}>
-          <span>{SHORT[field.key]}<em>out of {field.max}</em></span>
+          <span>{SHORT[field.key]}<em>/{field.max}</em></span>
           <input className={`input${value !== '' ? ' filled' : ''}`} inputMode="decimal" value={value} placeholder="–" aria-label={`${subject.name || 'Subject'} ${field.label} marks out of ${field.max}`} onChange={(e) => setMark(index, field.key, e.target.value, field.max)} />
         </label>
       })}
     </div>
 
     {!summary.complete && <div className="aim">
-      <p className="aim-title">{only ? `Marks you still need in the ${only.label.toLowerCase()}` : 'More marks needed in total'}</p>
+      <p className="aim-title">{only ? `Needed in ${SHORT[only.key]}` : 'Marks still needed'}</p>
       <div className="aim-chips" role="radiogroup" aria-label={`Grade you are aiming for in ${subject.name || 'this subject'}`}>
         {AIM_GRADES.map((grade) => {
           const hit = assessmentAims(subject, grade)
-          const label = !hit.reachable ? 'out of reach' : hit.gap <= 0 ? 'secured' : only ? `${hit.aims[only.key]} of ${only.max}` : `${Math.ceil(hit.gap)} more`
+          const label = !hit.reachable ? 'out of reach' : hit.gap <= 0 ? 'secured' : only ? `${hit.aims[only.key]}/${only.max}` : `+${Math.ceil(hit.gap)}`
           return <button key={grade} type="button" role="radio" aria-checked={targetGrade === grade} disabled={!hit.reachable} className={`aim-chip${targetGrade === grade ? ' on' : ''}`} onClick={() => patch(index, { targetGrade: grade })}>
             <b>{grade}</b><span>{label}</span>
           </button>
@@ -47,9 +48,6 @@ function SubjectCard({ subject, index, open, onToggle, patch, setMark, remove, s
       </div>
     </div>}
 
-    <footer className="subject-foot">
-      <button className="link" onClick={onToggle} aria-expanded={open}><Icon name="edit" size={15} />{open ? 'Hide details' : 'Edit subject'}</button>
-    </footer>
     {open && <div className="subject-edit">
       <SubjectFields subject={subject} onChange={(change) => patch(index, change)} />
       <button className="link danger" onClick={() => remove(index)}><Icon name="trash" size={15} />Remove subject</button>
@@ -67,7 +65,7 @@ function FinishDialog({ info, onClose, onConfirm }) {
         <p>{info.guessed === 1 ? '1 subject doesn\'t have all its marks yet. Kudos will count it' : `${info.guessed} subjects don't have all their marks yet. Kudos will count them`} at the grade you're aiming for, marked "assumed" below.</p>
       </div>}
       <ul className="finish-list">
-        {info.rows.map(({ subject, band, guess }, i) => <li key={i}><span>{subject.name || 'Untitled subject'}</span><span className="finish-g">{guess ? <small className="assumed">assumed</small> : <small>{subjectAssessment(subject).marks.toFixed(1)} / 100</small>}<small>{band.max} pts</small><GradeBadge grade={band.grade} /></span></li>)}
+        {info.rows.map(({ subject, band, guess }, i) => <li key={i}><span>{subject.name || 'Untitled subject'}</span><span className="finish-g">{guess ? <small className="assumed">assumed</small> : <small>{marksText(subjectAssessment(subject).marks)}/100</small>}<small>{band.max} GP</small><GradeBadge grade={band.grade} /></span></li>)}
       </ul>
       <p className="finish-result">Semester SGPA <b>{fmt(info.sgpa)}</b></p>
       <div className="dialog-actions">
@@ -129,12 +127,14 @@ export default function SubjectsPage({ profile, setProfile, prefs }) {
     ) : <>
       <section className="strip" aria-label="Semester so far">
         <div><p className="l-label">SGPA so far</p><p className="l-val">{calc.currentSgpa !== null ? fmt(calc.currentSgpa) : '–'}</p></div>
-        <div><p className="l-label">Subjects graded</p><p className="l-val">{graded}<small> of {subjects.length}</small></p></div>
-        <div><p className="l-label">Credits graded</p><p className="l-val">{Math.round(calc.currentCompletedCredits * 10) / 10}<small> of {Math.round(calc.currentCredits * 10) / 10}</small></p></div>
+        <div><p className="l-label">Graded</p><p className="l-val">{graded}<small> of {subjects.length}</small></p></div>
+        <div><p className="l-label">Credits</p><p className="l-val">{Math.round(calc.currentCompletedCredits * 10) / 10}<small> of {Math.round(calc.currentCredits * 10) / 10}</small></p></div>
       </section>
       <div className="subject-grid">
-        {subjects.map((subject, index) => <SubjectCard key={index} subject={subject} index={index} open={editing === index}
-          onToggle={() => setEditing(editing === index ? null : index)} patch={patch} setMark={setMark} remove={remove} suggested={suggested} />)}
+        {[0, 1].map((side) => <div className="subject-col" key={side}>
+          {subjects.map((subject, index) => index % 2 === side && <SubjectCard key={index} subject={subject} index={index} open={editing === index}
+            onToggle={() => setEditing(editing === index ? null : index)} patch={patch} setMark={setMark} remove={remove} suggested={suggested} />)}
+        </div>)}
       </div>
       {info.isLast && <p className="fine pad-top">This is your last semester. Your final CGPA ({fmt(calc.projectedCgpa)}) is on the Overview.</p>}
     </>}

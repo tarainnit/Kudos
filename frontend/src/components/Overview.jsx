@@ -4,7 +4,7 @@ import Ruler from './Ruler'
 import SemesterChart, { ChartTable } from './SemesterChart'
 import { useNav, passTo, PAGES } from '../lib/nav'
 import {
-  GRADE_BANDS, academicYearFor, assessmentAims, calculateProfile, fmt, goalPlan, routePath, semesterHistory, subjectAssessment,
+  GRADE_BANDS, academicYearFor, assessmentAims, calculateProfile, fmt, goalPlan, marksText, routePath, semesterHistory, subjectAssessment,
 } from '../lib/academic'
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
@@ -94,7 +94,7 @@ export default function Overview({ profile, prefs }) {
 
   const detail = (() => {
     const r = sel !== null ? chartRows[sel] : null
-    if (!r) return 'Select a semester to see how it went.'
+    if (!r) return ''
     if (r.state === 'done') { const h = history.find((x) => x.sem === r.sem); return `Semester ${r.sem}: SGPA ${fmt(r.sgpa)} over ${h.credits} credits, and your CGPA became ${fmt(r.cgpa)}.` }
     if (r.state === 'current') return `Semester ${r.sem} is in progress, with ${graded} of ${subjects.length} subjects graded so far.`
     return plan.status === 'out' ? `Semester ${r.sem} is still ahead.` : `Semester ${r.sem} is still ahead. A steady ${fmt(plan.graduationSgpa)} SGPA from here lands on ${fmt(target)}.`
@@ -163,20 +163,51 @@ export default function Overview({ profile, prefs }) {
 
       <section className="ledger" aria-label="Semester figures">
         <div className="ledger-row">
-          <p className="l-label">This semester's SGPA</p>
+          <p className="l-label">SGPA now</p>
           <p className="l-val">{calc.currentSgpa !== null ? fmt(calc.currentSgpa) : '–'}</p>
           <p className="l-note">{subjects.length ? `${graded} of ${subjects.length} subjects graded` : 'Appears once a subject is graded'}</p>
         </div>
         <div className="ledger-row">
-          <p className="l-label">Credits completed</p>
+          <p className="l-label">Credits done</p>
           <p className="l-val">{calc.previousCredits ? Math.round(calc.previousCredits * 10) / 10 : '–'}</p>
           <p className="l-note">{calc.previousCredits ? `Before semester ${semester}` : 'Add your past results to see this'}</p>
         </div>
         <div className="ledger-row">
-          <p className="l-label">Best semester</p>
+          <p className="l-label">Best SGPA</p>
           <p className="l-val">{best ? fmt(best.sgpa) : '–'}</p>
           <p className="l-note">{best ? `Semester ${best.sem}` : 'Your first one will show up here'}</p>
         </div>
+      </section>
+
+      <section className="panel cur">
+        <div className="panel-head">
+          <div><h2>Current subjects</h2><p className="sub">{subjects.length ? `${Math.round(calc.currentCredits * 10) / 10} credits across ${subjects.length} subjects` : 'Nothing added yet'}</p></div>
+          <button className="btn btn-soft btn-sm" onClick={() => go(PAGES.subjects)}>Open<Icon name="chevR" size={16} /></button>
+        </div>
+        {subjects.length === 0 ? (
+          <div className="empty empty-sm">
+            <Mascot kind="sleepy" size={84} hop={false} alt="" />
+            <p>No subjects yet. Add the ones you're taking this semester.</p>
+            <button className="btn btn-primary btn-sm" onClick={() => go(PAGES.subjects)}><Icon name="plus" size={16} />Add a subject</button>
+          </div>
+        ) : (
+          <ul className="subj-list">
+            {rows.map(({ subject, summary }, index) => {
+              const hit = !summary.complete && subject.targetGrade ? assessmentAims(subject, subject.targetGrade) : null
+              const one = summary.missing.length === 1 ? summary.missing[0] : null
+              return <li key={index}>
+                <button className="subj-row" onClick={() => open(index)}>
+                  <span className="subj-main">
+                    <b>{subject.name || 'Untitled subject'} <span className="cr">({subject.credits || '?'})</span></b>
+                    <small>{summary.complete ? `${marksText(summary.marks)}/100, ${summary.grade.max} GP` : ''}{hit ? `${hit.reachable ? `${subject.targetGrade} needs ${one ? `${hit.aims[one.key]} in the ${one.label.toLowerCase()}` : `${Math.ceil(hit.gap)} more`}` : `${subject.targetGrade} is out of reach`}` : ''}</small>
+                  </span>
+                  {summary.complete ? <GradeBadge grade={summary.grade.grade} /> : <Ring done={summary.enteredCount} total={summary.fields.length} />}
+                  <Icon name="chevR" size={16} className="row-chev" />
+                </button>
+              </li>
+            })}
+          </ul>
+        )}
       </section>
 
       <section className="panel chart-panel">
@@ -196,39 +227,8 @@ export default function Overview({ profile, prefs }) {
           </div>
         ) : view === 'table' ? <ChartTable rows={chartRows} target={target} /> : <>
           <SemesterChart rows={chartRows} target={target} show={show} selected={sel} onSelect={(i) => setSel(sel === i ? null : i)} />
-          <p className="detail" aria-live="polite">{detail}</p>
+          <p className={detail ? 'detail' : 'sr'} aria-live="polite">{detail}</p>
         </>}
-      </section>
-
-      <section className="panel cur">
-        <div className="panel-head">
-          <div><h2>Current subjects</h2><p className="sub">{subjects.length ? `${Math.round(calc.currentCredits * 10) / 10} credits across ${subjects.length} subjects` : 'Nothing added yet'}</p></div>
-          <button className="btn btn-soft btn-sm" onClick={() => go(PAGES.subjects)}>Open subjects<Icon name="chevR" size={16} /></button>
-        </div>
-        {subjects.length === 0 ? (
-          <div className="empty empty-sm">
-            <Mascot kind="sleepy" size={84} hop={false} alt="" />
-            <p>No subjects yet. Add the ones you're taking this semester.</p>
-            <button className="btn btn-primary btn-sm" onClick={() => go(PAGES.subjects)}><Icon name="plus" size={16} />Add a subject</button>
-          </div>
-        ) : (
-          <ul className="subj-list">
-            {rows.map(({ subject, summary }, index) => {
-              const hit = !summary.complete && subject.targetGrade ? assessmentAims(subject, subject.targetGrade) : null
-              const one = summary.missing.length === 1 ? summary.missing[0] : null
-              return <li key={index}>
-                <button className="subj-row" onClick={() => open(index)}>
-                  <span className="subj-main">
-                    <b>{subject.name || 'Untitled subject'}</b>
-                    <small>{subject.credits || '?'} credits{summary.complete ? `, ${summary.marks.toFixed(1)} out of 100, ${summary.grade.max} grade points` : ''}{hit ? `, ${hit.reachable ? `${subject.targetGrade} needs ${one ? `${hit.aims[one.key]} in the ${one.label.toLowerCase()}` : `${Math.ceil(hit.gap)} more`}` : `${subject.targetGrade} is out of reach`}` : ''}</small>
-                  </span>
-                  {summary.complete ? <GradeBadge grade={summary.grade.grade} /> : <Ring done={summary.enteredCount} total={summary.fields.length} />}
-                  <Icon name="chevR" size={16} className="row-chev" />
-                </button>
-              </li>
-            })}
-          </ul>
-        )}
       </section>
 
       <div className="side-col">

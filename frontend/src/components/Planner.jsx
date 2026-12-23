@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import CgpaSimulator from './CgpaSimulator'
 import SgpaSimulator from './SgpaSimulator'
 import Link from './Link'
-import { Chip, Icon, Mascot, Seg, Stepper } from './ui'
+import RouteMap from './RouteMap'
+import { Chip, Mascot, Seg, Stepper } from './ui'
 import { handoff, passTo, PAGES } from '../lib/nav'
 import { calculateProfile, fmt, goalPlan, routePath } from '../lib/academic'
 
@@ -28,54 +29,34 @@ function Plan({ profile, setProfile }) {
   const path = route?.possible ? routePath(plan, n, route.need) : []
   const fastest = plan.routes.find((r) => r.possible)
 
-  return <div className="plan-grid">
-    <section className="panel target-panel">
-      <div className="target-row">
-        <div><h2>Your target CGPA</h2><p className="sub">{plan.cgpa !== null ? `Now at ${fmt(plan.cgpa)}` : 'Set a goal'}</p></div>
-        <Stepper label="target CGPA" value={target} step={0.1} min={1} max={10} format={(v) => v.toFixed(2)} onChange={(v) => setProfile((cur) => ({ ...cur, targetCgpa: String(v) }))} />
-      </div>
-      <p className="verdict">
-        {plan.status === 'above' ? <><Chip tone="green" icon="check">Already there</Chip>You're above {fmt(target)}. A semester at {fmt(plan.holdSgpa)} or higher keeps you there.</>
-          : fastest ? <>{fastest.n === 1 ? <>You can reach <b>{fmt(target)}</b> this semester</> : <>You can reach <b>{fmt(target)}</b> in {sems(fastest.n)}</>}{fastest.n < plan.left ? `, or take your time and spread it over ${plan.left}.` : '.'}</>
-            : <><b>{fmt(target)}</b> is out of reach by graduation. Even a 10 every semester ends at {fmt(plan.best)}.</>}
-      </p>
-    </section>
+  const reach = plan.status !== 'above' && route?.possible
 
-    <aside className="panel assume">
-      <h2>Assumptions</h2>
-      <div className="assume-row">
-        <div><b>Credits per semester</b>{plan.creditsAssumed && <p className="sub">A guess for now</p>}</div>
-        <Stepper label="credits per semester" value={Math.round(plan.credits)} min={10} max={40} onChange={setCredits} />
-      </div>
-      
-    </aside>
+  return <section className="panel plan">
+    <div className="plan-controls">
+      <div><span>Target CGPA</span><Stepper label="target CGPA" value={target} step={0.1} min={1} max={10} format={(v) => v.toFixed(2)} onChange={(v) => setProfile((cur) => ({ ...cur, targetCgpa: String(v) }))} /></div>
+      <div><span>Credits a semester</span><Stepper label="credits per semester" value={Math.round(plan.credits)} min={10} max={40} onChange={setCredits} /></div>
+    </div>
 
-    {plan.status !== 'above' && <section className="panel routes-panel">
-      <h2>Pick a pace</h2>
-      <p className="sub">Faster means a higher SGPA each semester.</p>
-      <div className="routes" role="radiogroup" aria-label="How many semesters to reach your target">
-        {plan.routes.map((r) => <button key={r.n} role="radio" aria-checked={n === r.n} disabled={!r.possible} className={`route${n === r.n ? ' on' : ''}`} onClick={() => setPick(r.n)}>
-          <span className="route-n">{sems(r.n)}</span>
-          <span className="route-v">{r.possible ? <>{fmt(r.need)}<small> each</small></> : <small>out of reach</small>}</span>
-          {r.possible && fastest.n === r.n && r.n !== plan.left && <Chip tone="pink">Fastest</Chip>}
-          {r.n === plan.left && r.possible && <Chip tone="lav">Gentlest</Chip>}
+    {plan.status === 'above' && <p className="verdict"><Chip tone="green" icon="check">Already there</Chip>{plan.holdSgpa > 0 ? `Score ${fmt(plan.holdSgpa)} or higher this semester to stay at ${fmt(target)}.` : `You're above ${fmt(target)}.`}</p>}
+    {plan.status !== 'above' && !fastest && <p className="verdict"><b>{fmt(target)}</b> is out of reach by graduation. The best you can finish on is {fmt(plan.best)}.</p>}
+
+    {plan.status !== 'above' && fastest && <div className="pace">
+      <p id="pace-label">Get there in</p>
+      <div className="paces" role="radiogroup" aria-labelledby="pace-label">
+        {plan.routes.map((r) => <button key={r.n} role="radio" aria-checked={n === r.n} aria-label={r.possible ? `${sems(r.n)}, ${fmt(r.need)} SGPA each` : `${sems(r.n)}, out of reach`} disabled={!r.possible} className={n === r.n ? 'on' : ''} onClick={() => setPick(r.n)}>
+          <b>{r.n}</b><small>sem{r.n === 1 ? '' : 's'}</small>
         </button>)}
       </div>
-    </section>}
+    </div>}
 
-    {route?.possible && plan.status !== 'above' && <section className="panel path-panel">
-      <h2>{n === 1 ? 'This semester' : `The next ${n} semesters`}</h2>
-      <p className="sub">{gradeMix(route.need)}</p>
-      <ol className="path">
-        {path.map((cgpa, i) => <li key={i} className={i === path.length - 1 ? 'last' : ''}>
-          <span className="path-sem">Semester {semester + i}</span>
-          <span className="path-need">{fmt(route.need)}<small> SGPA</small></span>
-          <span className="path-cgpa">CGPA {fmt(cgpa)}</span>
-          {i === path.length - 1 && <span className="path-goal"><Icon name="flag" size={15} />{fmt(target)} reached</span>}
-        </li>)}
-      </ol>
-    </section>}
-  </div>
+    {reach && <>
+      <div className="need">
+        <p className="need-num"><b>{fmt(route.need)}</b><span>SGPA{n > 1 ? ' each semester' : ' this semester'}</span></p>
+        <p className="sub">{gradeMix(route.need)}</p>
+      </div>
+      <RouteMap now={plan.cgpa} target={target} stops={path.map((cgpa, i) => ({ semester: semester + i, cgpa }))} />
+    </>}
+  </section>
 }
 
 export default function Planner({ profile, setProfile }) {
@@ -84,10 +65,10 @@ export default function Planner({ profile, setProfile }) {
   const needsPast = (Number(profile.semester) || 1) > 1 && calc.previousCredits === 0
 
   return <>
-    <header className="page-head">
+    <header className="page-head tabs-head">
       <div><h1>Planner</h1><p className="sub">Plan the road to your target.</p></div>
       <Seg label="Planner view" value={tab} onChange={(v) => { passTo({ plannerTab: null }); setTab(v) }}
-        options={[{ value: 'plan', label: 'Your plan' }, { value: 'whatif', label: 'Upcoming semesters' }, { value: 'marks', label: "This semester's marks" }]} />
+        options={[{ value: 'plan', label: 'Your plan' }, { value: 'whatif', label: 'What if' }, { value: 'marks', label: 'This semester' }]} />
     </header>
 
     {needsPast && tab !== 'marks' ? <section className="panel empty empty-lg">

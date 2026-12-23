@@ -46,6 +46,14 @@ export function fromApiProfile(raw = {}) {
     semester: String(raw.currentSemester || raw.semester || 1),
     historyMode: raw.historyMode || 'semesters',
     previousSemesters: (raw.previousSemesters || []).map((item) => ({ sgpa: text(item.sgpa), credits: text(item.credits) })),
+    semesterLog: (raw.semesterLog || []).map((item) => ({
+      semester: item.semester, sgpa: item.sgpa, credits: item.credits,
+      subjects: (item.subjects || []).map((subject) => {
+        const actual = emptyAssessments()
+        Object.keys(actual).forEach((key) => { actual[key] = text(subject.actual?.[key]) })
+        return { name: subject.name || '', credits: text(subject.credits), type: subject.structure || 'theory', assumedGrade: subject.assumedGrade || '', actual }
+      }),
+    })),
     existingCgpa: text(raw.existingCgpa),
     completedCredits: text(raw.completedCredits),
     targetCgpa: String(raw.targetCgpa ?? 9),
@@ -81,6 +89,14 @@ export function toApiProfile(profile) {
           semester: index + 1, sgpa: numberOrNull(item.sgpa), credits: numberOrNull(item.credits),
         }))
       : [],
+    semesterLog: (profile.semesterLog || []).filter((item) => item.semester < semester).map((item) => ({
+      semester: item.semester, sgpa: numberOrNull(item.sgpa), credits: numberOrNull(item.credits),
+      subjects: (item.subjects || []).map((subject) => ({
+        name: subject.name || '', credits: numberOrNull(subject.credits), structure: subject.type || 'theory',
+        assumedGrade: subject.assumedGrade || null,
+        actual: Object.fromEntries(Object.keys(emptyAssessments()).map((key) => [key, numberOrNull(subject.actual?.[key])])),
+      })),
+    })),
     existingCgpa: useHistory ? null : numberOrNull(profile.existingCgpa),
     completedCredits: useHistory ? null : numberOrNull(profile.completedCredits),
     targetCgpa: asNumber(profile.targetCgpa),

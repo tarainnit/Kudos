@@ -30,6 +30,25 @@ const semesterRecordSchema = new mongoose.Schema({
   credits: { type: Number, min: 0.5, max: 80, default: null },
 }, { _id: false })
 
+// A finished semester as it looked when the student closed it: the subjects and marks behind the SGPA.
+// Only semesters finished inside Kudos (or entered in detail) have one; older semesters stay as SGPA and credits.
+const GRADES = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D', 'F', null]
+const loggedSubjectSchema = new mongoose.Schema({
+  name: { type: String, trim: true, maxlength: 100, default: '' },
+  credits: { type: Number, min: 0.5, max: 30, default: null },
+  structure: { type: String, enum: ['theory', 'practical'], required: true },
+  // Set only when the semester was closed before every mark was in: the grade Kudos counted instead.
+  assumedGrade: { type: String, enum: GRADES, default: null },
+  actual: { type: assessmentSchema, default: () => ({}) },
+}, { _id: false })
+
+const semesterLogSchema = new mongoose.Schema({
+  semester: { type: Number, required: true, min: 1, max: 10 },
+  sgpa: { type: Number, min: 0, max: 10, default: null },
+  credits: { type: Number, min: 0.5, max: 80, default: null },
+  subjects: { type: [loggedSubjectSchema], default: [] },
+}, { _id: false })
+
 const profileSchema = new mongoose.Schema({
   name: { type: String, trim: true, maxlength: 60, default: '' },
   avatarUrl: { type: String, trim: true, maxlength: 2048, default: '' },
@@ -39,6 +58,7 @@ const profileSchema = new mongoose.Schema({
   scale: { type: Number, enum: [10], default: 10 },
   historyMode: { type: String, enum: ['semesters', 'cgpa'], default: 'semesters' },
   previousSemesters: { type: [semesterRecordSchema], default: [] },
+  semesterLog: { type: [semesterLogSchema], default: [] },
   existingCgpa: { type: Number, min: 0, max: 10, default: null },
   completedCredits: { type: Number, min: 0, max: 1000, default: null },
   targetCgpa: { type: Number, min: 0, max: 10, default: 9 },
@@ -50,6 +70,10 @@ const userSchema = new mongoose.Schema({
   passwordHash: { type: String, required: true, select: false },
   // Bumped when the password changes so older sign-in tokens stop working.
   tokenVersion: { type: Number, default: 0 },
+  // Password reset: only a hash of the emailed token is stored, and it expires.
+  resetTokenHash: { type: String, select: false, default: null },
+  resetTokenExpires: { type: Date, select: false, default: null },
+  resetRequestedAt: { type: Date, select: false, default: null },
   profile: { type: profileSchema, default: () => ({}) },
 }, { timestamps: true })
 

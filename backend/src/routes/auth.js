@@ -1,8 +1,10 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
+import crypto from 'node:crypto'
 import User from '../models/User.js'
 import { createToken, publicUser } from '../utils/token.js'
 import { requireAuth } from '../middleware/auth.js'
+import { sendMail } from '../utils/mailer.js'
 
 const router = Router()
 const validEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value || '')
@@ -69,6 +71,56 @@ router.patch('/password', requireAuth, async (req, res, next) => {
     await user.save()
     // The current device gets a fresh token so it stays signed in.
     res.json({ message: 'Password updated successfully.', token: createToken(user) })
+  } catch (error) { next(error) }
+})
+
+// ----- forgotten password -----
+const RESET_MINUTES = 30
+const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex')
+const clientUrl = () => (process.env.CLIENT_URL || (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',')[0]).trim().replace(/\/+$/, '')
+
+// Always answers the same way, whether or not the email has an account, so it can't be used to find out who is registered.
+router.post('/forgot', async (req, res, next) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase()
+    const reply = { message: 'If that email has a Kudos account, a reset link is on its way. It works for 30 minutes.' }
+    if (!validEmail(email)) return res.status(400).json({ message: 'Enter a valid email address.' })
+    const user = await User.findOne({ email }).select('+resetRequestedAt')
+    // One link a minute per account, so nobody can use this to flood someone's inbox.
+    if (!user || (user.resetRequestedAt && Date.now() - user.resetRequestedAt.getTime() < 60 * 1000)) return res.json(reply)
+    const token = crypto.randomBytes(32).toString('hex')
+    user.resetTokenHash = hashToken(token)
+    user.resetTokenExpires = new Date(Date.now() + RESET_MINUTES * 60 * 1000)
+    user.resetRequestedAt = new Date()
+    await user.save()
+    const link = `${clientUrl()}/reset-password?token=${token}`
+    // Not awaited: the reply takes the same time for every email address.
+    sendMail({
+      to: user.email,
+      subject: 'Reset your Kudos password',
+      text: `Someone asked to reset the password for your Kudos account.\n\nChoose a new password here (the link works for ${RESET_MINUTES} minutes):\n${link}\n\nIf this wasn't you, ignore this email. Your password stays as it is.`,
+      html: `<p>Someone asked to reset the password for your Kudos account.</p><p><a href="${link}">Choose a new password</a><br>The link works for ${RESET_MINUTES} minutes.</p><p>If this wasn't you, ignore this email. Your password stays as it is.</p>`,
+    }).catch((error) => console.error('Could not send reset email:', error.message))
+    res.json(reply)
+  } catch (error) { next(error) }
+})
+
+router.post('/reset', async (req, res, next) => {
+  try {
+    const token = String(req.body.token || '')
+    const password = String(req.body.password || '')
+    const problem = passwordProblem(password)
+    if (problem) return res.status(400).json({ message: problem })
+    const user = token.length === 64
+      ? await User.findOne({ resetTokenHash: hashToken(token), resetTokenExpires: { $gt: new Date() } }).select('+passwordHash +resetTokenHash +resetTokenExpires')
+      : null
+    if (!user) return res.status(400).json({ message: 'This reset link has expired or was already used. Ask for a new one.' })
+    user.passwordHash = await User.hashPassword(password)
+    user.tokenVersion = (user.tokenVersion || 0) + 1 // signs out every device
+    user.resetTokenHash = null
+    user.resetTokenExpires = null
+    await user.save()
+    res.json({ message: 'Password updated. You can sign in now.' })
   } catch (error) { next(error) }
 })
 

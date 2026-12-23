@@ -35,6 +35,7 @@ export default function Auth({ mode, onSubmit, loading, serverError, onModeChang
         {register && <label className="field"><span className="label">Confirm password</span>
           <input className="input" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} minLength={8} required /></label>}
         {(error || serverError) && <p className="err" role="alert">{error || serverError}</p>}
+        {!register && <p className="forgot"><Link to="/forgot-password" className="btn-text">Forgot password?</Link></p>}
         <button className="btn btn-primary btn-block" type="submit" disabled={loading}>{loading ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button>
       </form>
       <p className="switch">{register ? 'Already have an account?' : 'New to Kudos?'} <button type="button" className="btn-text" onClick={switchMode}>{register ? 'Sign in' : 'Create an account'}</button></p>

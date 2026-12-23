@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Welcome from './components/Welcome'
 import Auth from './components/Auth'
+import { ForgotPassword, ResetPassword } from './components/Recover'
 import Onboarding from './components/Onboarding'
 import Workspace from './components/Workspace'
 import { apiRequest, fromApiProfile, getToken, setToken, toApiProfile } from './lib/api'
 import { profileIssue } from './lib/academic'
-import { NavContext, PAGES, PAGE_BY_PATH, PAGE_TITLES, normalizePath } from './lib/nav'
+import { NavContext, PAGES, PUBLIC_PATHS, PAGE_BY_PATH, PAGE_TITLES, normalizePath } from './lib/nav'
 import './App.css'
+import './workspace.css'
 
 const blankProfile = () => ({
   name: '', avatarUrl: '', graduationYear: String(new Date().getFullYear() + 3), courseDuration: '4', semester: '1',
-  historyMode: 'semesters', previousSemesters: [], existingCgpa: '', completedCredits: '', targetCgpa: '9', subjects: [],
+  historyMode: 'semesters', previousSemesters: [], semesterLog: [], existingCgpa: '', completedCredits: '', targetCgpa: '9', subjects: [],
 })
 const isSetUp = (profile) => Boolean(profile?.name?.trim() && profile?.graduationYear)
-const PUBLIC_TITLES = { '/': 'Kudos | Your Academic Sidekick', '/login': 'Sign in · Kudos', '/signup': 'Create account · Kudos', '/setup': 'Set up · Kudos' }
+const PUBLIC_TITLES = { '/': 'Kudos | Your Academic Sidekick', '/login': 'Sign in · Kudos', '/signup': 'Create account · Kudos', '/setup': 'Set up · Kudos', '/forgot-password': 'Forgot password · Kudos', '/reset-password': 'New password · Kudos' }
 
 export default function App() {
   const [path, setPath] = useState(() => normalizePath(window.location.pathname))
@@ -73,7 +75,7 @@ export default function App() {
     if (booting || bootError) return
     if (!user) {
       if (page || path === '/setup') { afterLogin.current = page ? path : ''; go('/login', { replace: true }) }
-      else if (!['/', '/login', '/signup'].includes(path)) go('/', { replace: true })
+      else if (!PUBLIC_PATHS.includes(path)) go('/', { replace: true })
       return
     }
     if (!onboarded) { if (path !== '/setup') go('/setup', { replace: true }); return }
@@ -163,6 +165,8 @@ export default function App() {
     {(path === '/login' || path === '/signup') && !user && (
       <Auth mode={path === '/signup' ? 'register' : 'login'} onSubmit={handleAuth} loading={authLoading} serverError={authError} onModeChange={() => setAuthError('')} />
     )}
+    {path === '/forgot-password' && !user && <ForgotPassword />}
+    {path === '/reset-password' && !user && <ResetPassword />}
     {path === '/setup' && user && !onboarded && <Onboarding profile={profile} setProfile={updateProfile} onComplete={completeOnboarding} saveNote={saveState === 'error' ? saveNote : ''} />}
     {page && user && onboarded && (
       <Workspace page={page} profile={profile} setProfile={updateProfile} email={user.email} saveState={saveState} saveNote={saveNote}

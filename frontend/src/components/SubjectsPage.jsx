@@ -1,19 +1,99 @@
-import { useMemo, useState } from 'react'
-import sleepy from '../assets/mascot/sleepy.png'
+import { useEffect, useMemo, useState } from 'react'
 import SubjectFields from './SubjectFields'
+import { Confetti, GradeBadge, Icon, Mascot, Modal, Ring } from './ui'
+import { handoff, passTo } from '../lib/nav'
 import {
-  GRADE_BANDS, assessmentAims, calculateProfile, cleanDecimal, finishSemester, fmt, gradeForPoint, makeBlankSubject, semesterSummary, subjectAssessment,
+  assessmentAims, calculateProfile, cleanDecimal, finishSemester, fmt, gradeForPoint, makeBlankSubject, semesterSummary, subjectAssessment,
 } from '../lib/academic'
 
-export default function SubjectsPage({ profile, setProfile }) {
+const AIM_GRADES = ['A+', 'A', 'B+', 'B']
+const SHORT = { cap: 'CAP', practical: 'Practical', midterm: 'Midterm', endterm: 'End-term' }
+
+function SubjectCard({ subject, index, open, onToggle, patch, setMark, remove, suggested }) {
+  const summary = subjectAssessment(subject)
+  const targetGrade = subject.targetGrade || suggested?.grade || ''
+  const only = summary.missing.length === 1 ? summary.missing[0] : null
+  return <article className={`subject${summary.complete ? ' is-done' : ''}${open ? ' is-open' : ''}`} id={`subject-${index}`}>
+    <header className="subject-head">
+      <div>
+        <h3>{subject.name || 'Untitled subject'}</h3>
+        <p>{subject.credits || '?'} credits, {subject.type === 'practical' ? 'theory with practical' : 'theory only'}</p>
+      </div>
+      {summary.complete
+        ? <div className="result"><GradeBadge grade={summary.grade.grade} size="lg" /><small><b>{summary.grade.max}</b> grade points<br />{summary.marks.toFixed(1)} out of 100</small></div>
+        : <Ring done={summary.enteredCount} total={summary.fields.length} size={46} />}
+    </header>
+
+    <div className="marks">
+      {summary.fields.map((field) => {
+        const value = subject.actual?.[field.key] ?? ''
+        return <label className="mark" key={field.key}>
+          <span>{SHORT[field.key]}<em>out of {field.max}</em></span>
+          <input className={`input${value !== '' ? ' filled' : ''}`} inputMode="decimal" value={value} placeholder="–" aria-label={`${subject.name || 'Subject'} ${field.label} marks out of ${field.max}`} onChange={(e) => setMark(index, field.key, e.target.value, field.max)} />
+        </label>
+      })}
+    </div>
+
+    {!summary.complete && <div className="aim">
+      <p className="aim-title">{only ? `Marks you still need in the ${only.label.toLowerCase()}` : 'More marks needed in total'}</p>
+      <div className="aim-chips" role="radiogroup" aria-label={`Grade you are aiming for in ${subject.name || 'this subject'}`}>
+        {AIM_GRADES.map((grade) => {
+          const hit = assessmentAims(subject, grade)
+          const label = !hit.reachable ? 'out of reach' : hit.gap <= 0 ? 'secured' : only ? `${hit.aims[only.key]} of ${only.max}` : `${Math.ceil(hit.gap)} more`
+          return <button key={grade} type="button" role="radio" aria-checked={targetGrade === grade} disabled={!hit.reachable} className={`aim-chip${targetGrade === grade ? ' on' : ''}`} onClick={() => patch(index, { targetGrade: grade })}>
+            <b>{grade}</b><span>{label}</span>
+          </button>
+        })}
+      </div>
+    </div>}
+
+    <footer className="subject-foot">
+      <button className="link" onClick={onToggle} aria-expanded={open}><Icon name="edit" size={15} />{open ? 'Hide details' : 'Edit subject'}</button>
+    </footer>
+    {open && <div className="subject-edit">
+      <SubjectFields subject={subject} onChange={(change) => patch(index, change)} />
+      <button className="link danger" onClick={() => remove(index)}><Icon name="trash" size={15} />Remove subject</button>
+    </div>}
+  </article>
+}
+
+function FinishDialog({ info, onClose, onConfirm }) {
+  return <Modal onClose={onClose} label="Finish semester" wide>
+    <div className="dialog-body">
+      <h2>Finish semester {info.semester}?</h2>
+      <p className="muted">This saves the semester to your past results, moves you to semester {info.semester + 1} and clears these subjects.</p>
+      {info.guessed > 0 && <div className="caution" role="alert">
+        <Icon name="alert" size={20} />
+        <p>{info.guessed === 1 ? '1 subject doesn\'t have all its marks yet. Kudos will count it' : `${info.guessed} subjects don't have all their marks yet. Kudos will count them`} at the grade you're aiming for, marked "assumed" below.</p>
+      </div>}
+      <ul className="finish-list">
+        {info.rows.map(({ subject, band, guess }, i) => <li key={i}><span>{subject.name || 'Untitled subject'}</span><span className="finish-g">{guess ? <small className="assumed">assumed</small> : <small>{subjectAssessment(subject).marks.toFixed(1)} / 100</small>}<small>{band.max} pts</small><GradeBadge grade={band.grade} /></span></li>)}
+      </ul>
+      <p className="finish-result">Semester SGPA <b>{fmt(info.sgpa)}</b></p>
+      <div className="dialog-actions">
+        <button className="btn btn-ghost" onClick={onClose}>Not yet</button>
+        <button className="btn btn-primary" onClick={onConfirm}>Finish semester</button>
+      </div>
+    </div>
+  </Modal>
+}
+
+export default function SubjectsPage({ profile, setProfile, prefs }) {
   const subjects = profile.subjects || []
   const calc = useMemo(() => calculateProfile(profile), [profile])
-  const [editing, setEditing] = useState(null)
-  const [confirming, setConfirming] = useState(false)
-  const [notice, setNotice] = useState('')
-  const info = semesterSummary(profile)
+  const info = useMemo(() => semesterSummary(profile), [profile])
+  const [editing, setEditing] = useState(() => handoff.openSubject)
+  const [confirming, setConfirming] = useState(() => handoff.finish)
+  const [result, setResult] = useState(null)
   const needed = calc.requiredSgpa
   const suggested = needed !== null && needed > 0 ? gradeForPoint(Math.min(10, needed)) : null
+  const graded = subjects.filter((s) => subjectAssessment(s).complete).length
+
+  // Arriving from the Overview: open the subject that was clicked and bring it into view.
+  useEffect(() => {
+    if (handoff.openSubject !== null) document.getElementById(`subject-${handoff.openSubject}`)?.scrollIntoView({ block: 'center' })
+    passTo({ openSubject: null, finish: false })
+  }, [])
 
   const patch = (index, change) => setProfile((cur) => ({ ...cur, subjects: cur.subjects.map((s, i) => (i === index ? { ...s, ...change } : s)) }))
   const setMark = (index, key, value, max) => {
@@ -22,79 +102,53 @@ export default function SubjectsPage({ profile, setProfile }) {
     setProfile((cur) => ({ ...cur, subjects: cur.subjects.map((s, i) => (i === index ? { ...s, actual: { ...s.actual, [key]: clean } } : s)) }))
   }
   const add = () => { setProfile((cur) => ({ ...cur, subjects: [makeBlankSubject(), ...cur.subjects] })); setEditing(0) }
+  const remove = (index) => { setProfile((cur) => ({ ...cur, subjects: cur.subjects.filter((_, i) => i !== index) })); setEditing(null) }
   const finish = () => {
     const next = finishSemester(profile)
     if (!next) return
+    setResult({ semester: info.semester, sgpa: info.sgpa, cgpa: calculateProfile(next).cgpa })
     setProfile(next); setConfirming(false); setEditing(null)
-    setNotice(`Semester ${info.semester} saved with an SGPA of ${info.sgpa.toFixed(2)}. You're now in semester ${info.semester + 1}.`)
   }
-  const remove = (index) => { setProfile((cur) => ({ ...cur, subjects: cur.subjects.filter((_, i) => i !== index) })); setEditing(null) }
 
-  return <div className="stack-lg">
-    <header className="page-head split">
-      <div><h1>Subjects</h1><p>Enter marks as you get them. A grade appears once every component is in.</p></div>
-      <button className="btn btn-primary" onClick={add}>Add subject</button>
+  return <>
+    <header className="page-head">
+      <div><h1>Semester {info.semester}</h1><p className="sub">A grade appears once every mark is in.</p></div>
+      <div className="head-actions">
+        {!info.isLast && <button className="btn btn-ghost" disabled={!subjects.length} onClick={() => setConfirming(true)}><Icon name="flag" size={18} />Finish semester</button>}
+        <button className="btn btn-primary" onClick={add}><Icon name="plus" size={18} />Add subject</button>
+      </div>
     </header>
 
-    {notice && <p className="ok notice" role="status">{notice}</p>}
-
-    {subjects.length === 0 && <div className="card empty-card"><img src={sleepy} alt="" /><p className="muted">No subjects yet. Add this semester's subjects to start.</p></div>}
-
-    {subjects.map((subject, index) => {
-      const summary = subjectAssessment(subject)
-      const targetGrade = subject.targetGrade || suggested?.grade || ''
-      const { aims, reachable, band } = assessmentAims(subject, targetGrade)
-      const open = editing === index
-      return <article className="card subject" key={index}>
-        <div className="subject-top">
-          <div>
-            <h2>{subject.name || 'Untitled subject'}</h2>
-            <small>{subject.credits || '?'} credits · {subject.type === 'practical' ? 'Theory + practical' : 'Theory only'}</small>
-          </div>
-          {summary.complete
-            ? <div className="grade-badge"><strong>{summary.grade.grade}</strong><small>{summary.marks.toFixed(1)} / 100</small></div>
-            : <span className="muted">{summary.enteredCount} of {summary.fields.length} in</span>}
-        </div>
-
-        <div className="marks">
-          {summary.fields.map((field) => <label className="field" key={field.key}>
-            <span className="label">{field.label} <em>/ {field.max}</em></span>
-            <input className="input" inputMode="decimal" value={subject.actual?.[field.key] ?? ''} onChange={(e) => setMark(index, field.key, e.target.value, field.max)} />
-            {!summary.complete && band && aims[field.key] !== undefined && summary.missing.some((m) => m.key === field.key) && <small className="aim">aim for {aims[field.key]}+</small>}
-          </label>)}
-        </div>
-
-        {!summary.complete && <div className="aim-row">
-          <label>Aiming for
-            <select className="select-sm" value={subject.targetGrade} onChange={(e) => patch(index, { targetGrade: e.target.value })}>
-              <option value="">{suggested ? `${suggested.grade} (suggested)` : 'Choose a grade'}</option>
-              {GRADE_BANDS.filter((b) => b.grade !== 'F').map((b) => <option key={b.grade} value={b.grade}>{b.grade}</option>)}
-            </select>
-          </label>
-          {band && <small className={reachable ? 'muted' : 'warn'}>{reachable ? `${band.grade} needs ${band.min}+ marks in total` : `${band.grade} isn't reachable any more with the marks left`}</small>}
-        </div>}
-
-        <div className="subject-actions">
-          <button className="btn-text" onClick={() => setEditing(open ? null : index)}>{open ? 'Done' : 'Edit subject'}</button>
-        </div>
-        {open && <div className="subject-edit">
-          <SubjectFields subject={subject} onChange={(change) => patch(index, change)} />
-          <button className="btn-text danger" onClick={() => remove(index)}>Remove this subject</button>
-        </div>}
-      </article>
-    })}
-
-    {subjects.length > 0 && <section className="card finish">
-      <div className="finish-top">
-        <div><span className="stat-label">SGPA from graded subjects</span><strong>{fmt(calc.currentSgpa)}</strong></div>
-        {info.ready && !info.isLast && !confirming && <button className="btn btn-primary" onClick={() => setConfirming(true)}>Finish semester {info.semester}</button>}
+    {subjects.length === 0 ? (
+      <section className="panel empty empty-lg">
+        <Mascot kind="sleepy" size={150} hop={false} alt="" />
+        <h2>No subjects yet</h2>
+        <p>Add this semester's subjects and Kudos will keep your SGPA up to date as the marks come in.</p>
+        <button className="btn btn-primary" onClick={add}><Icon name="plus" size={18} />Add your first subject</button>
+      </section>
+    ) : <>
+      <section className="strip" aria-label="Semester so far">
+        <div><p className="l-label">SGPA so far</p><p className="l-val">{calc.currentSgpa !== null ? fmt(calc.currentSgpa) : '–'}</p></div>
+        <div><p className="l-label">Subjects graded</p><p className="l-val">{graded}<small> of {subjects.length}</small></p></div>
+        <div><p className="l-label">Credits graded</p><p className="l-val">{Math.round(calc.currentCompletedCredits * 10) / 10}<small> of {Math.round(calc.currentCredits * 10) / 10}</small></p></div>
+      </section>
+      <div className="subject-grid">
+        {subjects.map((subject, index) => <SubjectCard key={index} subject={subject} index={index} open={editing === index}
+          onToggle={() => setEditing(editing === index ? null : index)} patch={patch} setMark={setMark} remove={remove} suggested={suggested} />)}
       </div>
-      {!info.ready && <p className="fine">Once every subject has all its marks in, you can finish the semester here and Kudos will move you on to the next one.</p>}
-      {info.ready && info.isLast && <p className="fine">This is your last semester. Your final CGPA ({fmt(calc.projectedCgpa)}) is on the Overview.</p>}
-      {confirming && info.ready && <div className="finish-confirm">
-        <p>Save <strong>SGPA {info.sgpa.toFixed(2)}</strong> over {info.credits} credits to your past results, move to semester {info.semester + 1}, and clear these subjects?</p>
-        <div className="row-gap"><button className="btn btn-primary" onClick={finish}>Yes, finish semester</button><button className="btn-text" onClick={() => setConfirming(false)}>Not yet</button></div>
-      </div>}
-    </section>}
-  </div>
+      {info.isLast && <p className="fine pad-top">This is your last semester. Your final CGPA ({fmt(calc.projectedCgpa)}) is on the Overview.</p>}
+    </>}
+
+    {confirming && info.ready && !info.isLast && <FinishDialog info={info} onClose={() => setConfirming(false)} onConfirm={finish} />}
+    {result && <Modal onClose={() => setResult(null)} label="Semester finished">
+      <div className="dialog-body celebrate">
+        {prefs.celebrations && <Confetti />}
+        <Mascot kind="smile" size={150} alt="" />
+        <h2>Semester {result.semester} is in the books</h2>
+        <p className="big-sgpa"><b>{fmt(result.sgpa)}</b><span>SGPA</span></p>
+        <p className="muted">Your CGPA is now <strong>{fmt(result.cgpa)}</strong>. On to semester {result.semester + 1}.</p>
+        <button className="btn btn-primary" onClick={() => setResult(null)}>Start semester {result.semester + 1}</button>
+      </div>
+    </Modal>}
+  </>
 }

@@ -58,6 +58,41 @@ router.put('/', async (req, res, next) => {
       }
     }
 
+    // Detailed record of finished semesters. Left as it is when the app doesn't send one,
+    // and anything at or after the current semester is dropped rather than rejected.
+    let semesterLog = current.semesterLog || []
+    if (incoming.semesterLog !== undefined) {
+      if (!Array.isArray(incoming.semesterLog) || incoming.semesterLog.length > 12) return bad('Semester history must be a short list.')
+      const seen = new Set()
+      semesterLog = []
+      for (const entry of incoming.semesterLog) {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return bad('Each semester record must be valid.')
+        const number = Number(entry.semester)
+        if (!Number.isInteger(number) || number < 1) return bad('Each semester record needs a semester number.')
+        if (number >= semester || seen.has(number)) continue
+        seen.add(number)
+        const rows = Array.isArray(entry.subjects) ? entry.subjects : []
+        if (rows.length > 30) return bad('A semester can hold at most 30 subjects.')
+        const sgpa = toNumber(entry.sgpa)
+        const credits = toNumber(entry.credits)
+        if ((sgpa !== null && !(sgpa >= 0 && sgpa <= 10)) || (credits !== null && !(credits >= 0.5 && credits <= 80))) return bad('A semester record has an invalid SGPA or credit total.')
+        semesterLog.push({
+          semester: number, sgpa, credits,
+          subjects: rows.map((row) => {
+            const structure = row?.structure || row?.type
+            return {
+              name: String(row?.name || '').trim().slice(0, 100),
+              credits: toNumber(row?.credits),
+              structure: ['theory', 'practical'].includes(structure) ? structure : 'theory',
+              assumedGrade: row?.assumedGrade || null,
+              actual: cleanMarks(row?.actual, structure),
+            }
+          }),
+        })
+      }
+      semesterLog.sort((a, b) => a.semester - b.semester)
+    }
+
     let existingCgpa = null
     let completedCredits = null
     if (historyMode === 'cgpa') {
@@ -94,7 +129,7 @@ router.put('/', async (req, res, next) => {
 
     req.user.profile = {
       name, avatarUrl, graduationYear, courseDuration: duration, currentSemester: semester,
-      scale: 10, historyMode, previousSemesters, existingCgpa, completedCredits,
+      scale: 10, historyMode, previousSemesters, semesterLog, existingCgpa, completedCredits,
       targetCgpa, subjects,
     }
     await req.user.save()

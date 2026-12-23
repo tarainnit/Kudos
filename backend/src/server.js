@@ -24,6 +24,8 @@ const limiterOptions = { standardHeaders: 'draft-8', legacyHeaders: false, messa
 const credentialLimiter = rateLimit({ ...limiterOptions, windowMs: 15 * 60 * 1000, limit: 30, skipSuccessfulRequests: true })
 const registerLimiter = rateLimit({ ...limiterOptions, windowMs: 60 * 60 * 1000, limit: 200 })
 app.use(['/api/auth/login', '/api/auth/email', '/api/auth/password'], credentialLimiter)
+const recoveryLimiter = rateLimit({ ...limiterOptions, windowMs: 15 * 60 * 1000, limit: 10 })
+app.use(['/api/auth/forgot', '/api/auth/reset'], recoveryLimiter)
 app.use('/api/auth/register', registerLimiter)
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'Kudos API' }))
 app.use('/api/auth', authRoutes)

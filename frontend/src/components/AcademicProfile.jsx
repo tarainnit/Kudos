@@ -8,7 +8,7 @@ export default function AcademicProfile({ profile, setProfile }) {
   const maxSemester = Number(profile.courseDuration) * 2
 
   return <div className="stack-lg">
-    <header className="page-head"><h1>Academic profile</h1><p>Your course details and past results. Changes save automatically.</p></header>
+    <header className="page-head"><div><h1>Academic profile</h1><p className="sub">Your course details and past results. Changes save automatically.</p></div></header>
 
     <section className="card stack">
       <h2>Your course</h2>

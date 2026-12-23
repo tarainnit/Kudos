@@ -11,7 +11,7 @@ export const GRADE_BANDS = [
 
 // Practical subjects can total something like 92.5. If your college rounds totals
 // to the nearest whole mark before grading (92.5 -> 93 -> A+), set this to true.
-export const ROUND_TOTAL_BEFORE_GRADING = false
+export const ROUND_TOTAL_BEFORE_GRADING = true
 
 export const bandRange = (index) => {
   const band = GRADE_BANDS[index]
@@ -29,7 +29,7 @@ export const cleanDecimal = (text) => {
   return rest.length ? `${whole}.${rest.join('')}` : whole
 }
 export const fmt = (value, digits = 2) => (Number.isFinite(value) ? value.toFixed(digits) : '—')
-const roundUp = (value) => Math.ceil(value * 100 - 1e-9) / 100 // "at least" figures round up
+export const roundUp = (value) => Math.ceil(value * 100 - 1e-9) / 100 // "at least" figures round up
 
 // ---------- subjects ----------
 export const ASSESSMENT_FIELDS = (type) => type === 'practical'
@@ -84,7 +84,7 @@ export function assessmentAims(subject, targetGrade) {
   const summary = subjectAssessment(subject)
   if (!band || summary.complete) return { aims: {}, reachable: true, band }
   const remaining = summary.missing.reduce((sum, field) => sum + field.weight, 0)
-  const gap = Math.max(0, band.min - summary.marks)
+  const gap = Math.max(0, band.min - (ROUND_TOTAL_BEFORE_GRADING ? 0.5 : 0) - summary.marks)
   const aims = {}
   summary.missing.forEach((field) => {
     const share = remaining ? Math.min(field.weight, Math.ceil((gap * field.weight) / remaining)) : 0
@@ -139,7 +139,7 @@ export function calculateProfile(profile) {
 }
 
 // ---------- goal plan: what SGPA, and how many semesters ----------
-export function goalPlan(profile) {
+export function goalPlan(profile, creditsOverride) {
   const calc = calculateProfile(profile)
   const target = asNumber(profile.targetCgpa) || 0
   const total = (Number(profile.courseDuration) || 4) * 2
@@ -154,6 +154,7 @@ export function goalPlan(profile) {
     credits = past.length ? past.reduce((a, b) => a + b, 0) / past.length : 20
     creditsAssumed = true
   }
+  if (creditsOverride > 0) { credits = creditsOverride; creditsAssumed = false }
 
   // SGPA needed in each of n equal semesters (this one included) to finish n semesters at the target.
   const need = (n) => (target * (C + credits * n) - P) / (credits * n)
@@ -163,8 +164,9 @@ export function goalPlan(profile) {
   }
   const cgpa = C > 0 ? P / C : null
   const status = cgpa !== null && cgpa >= target ? 'above' : fastest === 1 ? 'now' : fastest ? 'later' : 'out'
+  const routes = Array.from({ length: left }, (_, i) => ({ n: i + 1, need: roundUp(Math.max(0, need(i + 1))), possible: need(i + 1) <= 10 + 1e-9 }))
   return {
-    status, target, cgpa, left, credits, creditsAssumed, fastest,
+    status, target, cgpa, left, credits, creditsAssumed, fastest, routes, P, C,
     thisSemester: need(1),
     fastestSgpa: fastest ? roundUp(Math.max(0, need(fastest))) : null,
     graduationSgpa: roundUp(Math.max(0, need(left))),
@@ -232,16 +234,34 @@ export function defaultSimMarks(subject, ratio) {
 export const simulatedSubject = (subject, simMarks) => ({ ...subject, actual: { ...subject.actual, ...simMarks } })
 
 // ---------- finishing a semester ----------
+// A subject with marks still missing is counted at the grade you are aiming for
+// (or, if that is out of reach, the best grade that still is).
+function assumedBand(subject, fallback) {
+  const wanted = subject.targetGrade || fallback || 'A'
+  const order = GRADE_BANDS.map((b) => b.grade)
+  for (let i = Math.max(0, order.indexOf(wanted)); i < order.length; i += 1) {
+    if (order[i] === 'F' || assessmentAims(subject, order[i]).reachable) return GRADE_BANDS[i]
+  }
+  return GRADE_BANDS[GRADE_BANDS.length - 1]
+}
+
 export function semesterSummary(profile) {
-  const subjects = profile.subjects || []
   const calc = calculateProfile(profile)
-  const ready = subjects.length > 0 && subjects.every((s) => asNumber(s.credits) > 0 && subjectAssessment(s).complete)
+  const needed = calc.requiredSgpa
+  const fallback = needed !== null && needed > 0 ? gradeForPoint(Math.min(10, needed)).grade : 'A'
+  const rows = (profile.subjects || []).filter((s) => asNumber(s.credits) > 0).map((subject) => {
+    const summary = subjectAssessment(subject)
+    return summary.complete ? { subject, band: summary.grade, guess: false } : { subject, band: assumedBand(subject, fallback), guess: true }
+  })
+  const credits = rows.reduce((sum, r) => sum + asNumber(r.subject.credits), 0)
+  const points = rows.reduce((sum, r) => sum + r.band.max * asNumber(r.subject.credits), 0)
   const semester = Number(profile.semester) || 1
   return {
-    ready, semester,
+    rows, credits, semester,
+    ready: rows.length > 0,
+    guessed: rows.filter((r) => r.guess).length,
     isLast: semester >= (Number(profile.courseDuration) || 4) * 2,
-    sgpa: ready ? Math.round(calc.currentSgpa * 100) / 100 : null,
-    credits: calc.currentCompletedCredits,
+    sgpa: credits ? Math.round((points / credits) * 100) / 100 : null,
   }
 }
 
@@ -251,6 +271,15 @@ export function finishSemester(profile) {
   if (!info.ready || info.isLast) return null
   const calc = calculateProfile(profile)
   const next = { ...profile, semester: String(info.semester + 1), subjects: [] }
+  // Keep what the semester looked like, so the History page can show the subjects behind each SGPA.
+  const entry = {
+    semester: info.semester, sgpa: info.sgpa, credits: info.credits,
+    subjects: info.rows.map(({ subject, band, guess }) => ({
+      name: subject.name || '', credits: subject.credits, type: subject.type || 'theory',
+      assumedGrade: guess ? band.grade : null, actual: { ...emptyAssessments(), ...subject.actual },
+    })),
+  }
+  next.semesterLog = [...(profile.semesterLog || []).filter((item) => item.semester !== info.semester), entry].sort((a, b) => a.semester - b.semester)
   if (profile.historyMode === 'cgpa') {
     const credits = calc.previousCredits + info.credits
     next.existingCgpa = String(Number(((calc.previousPoints + info.sgpa * info.credits) / credits).toFixed(4)))
@@ -261,6 +290,79 @@ export function finishSemester(profile) {
     next.previousSemesters = [...rows, { sgpa: String(info.sgpa), credits: String(info.credits) }]
   }
   return next
+}
+
+// ---------- history: finished semesters, for the chart ----------
+export function semesterHistory(profile) {
+  if (profile.historyMode === 'cgpa') return []
+  const count = Math.max(0, (Number(profile.semester) || 1) - 1)
+  let points = 0
+  let credits = 0
+  const out = []
+  for (let i = 0; i < count; i += 1) {
+    const row = (profile.previousSemesters || [])[i] || {}
+    const sgpa = asNumber(row.sgpa)
+    const cr = asNumber(row.credits)
+    if (!(Number.isFinite(sgpa) && Number.isFinite(cr) && cr > 0)) continue
+    points += sgpa * cr; credits += cr
+    out.push({ sem: i + 1, sgpa, credits: cr, cgpa: points / credits })
+  }
+  return out
+}
+
+// CGPA after each of n semesters that all score the same SGPA.
+// What the History page shows: one entry per finished semester.
+//   detail  - finished in Kudos (or logged), so the subjects are known
+//   summary - only an SGPA and credits were entered
+// Semesters with nothing recorded (e.g. everything before a mid-degree start in CGPA mode) are not listed.
+export function semesterRecords(profile) {
+  const count = Math.max(0, (Number(profile.semester) || 1) - 1)
+  const log = new Map((profile.semesterLog || []).map((item) => [Number(item.semester), item]))
+  const rows = profile.historyMode === 'cgpa' ? [] : profile.previousSemesters || []
+  const out = []
+  let points = 0
+  let credits = 0
+  for (let sem = 1; sem <= count; sem += 1) {
+    const logged = log.get(sem)
+    const row = rows[sem - 1] || {}
+    const sgpa = logged ? Number(logged.sgpa) : asNumber(row.sgpa)
+    const cr = logged ? Number(logged.credits) : asNumber(row.credits)
+    const known = Number.isFinite(sgpa) && Number.isFinite(cr) && cr > 0
+    if (!logged && !known) continue
+    if (known && profile.historyMode !== 'cgpa') { points += sgpa * cr; credits += cr }
+    out.push({
+      sem, sgpa: known ? sgpa : null, credits: known ? cr : null,
+      cgpa: known && credits && profile.historyMode !== 'cgpa' ? points / credits : null,
+      subjects: logged ? logged.subjects.map(loggedSubject) : null,
+    })
+  }
+  return out
+}
+
+// A logged subject as the History page needs it: total marks, grade, grade point.
+export function loggedSubject(subject) {
+  const { marks, complete } = subjectAssessment(subject)
+  const band = subject.assumedGrade ? GRADE_BANDS.find((b) => b.grade === subject.assumedGrade) : complete ? gradeForMarks(marks) : null
+  return { ...subject, marks: complete ? marks : null, band, assumed: Boolean(subject.assumedGrade) }
+}
+
+// For the line "Before semester 5: CGPA 8.4 over 80 credits" when a student joined with only a CGPA.
+export function baselineBefore(profile) {
+  if (profile.historyMode !== 'cgpa') return null
+  const cgpa = asNumber(profile.existingCgpa)
+  const credits = asNumber(profile.completedCredits)
+  if (!(Number.isFinite(cgpa) && Number.isFinite(credits) && credits > 0)) return null
+  const logged = (profile.semesterLog || []).reduce((sum, item) => sum + (Number(item.credits) || 0), 0)
+  const first = (profile.semesterLog || [])[0]?.semester
+  // The stored CGPA already includes semesters finished in Kudos; strip them out for the note.
+  const before = Math.max(0, credits - logged)
+  if (!first || before <= 0) return { cgpa, credits, upTo: Number(profile.semester) - 1, includesLogged: false }
+  const loggedPoints = (profile.semesterLog || []).reduce((sum, item) => sum + (Number(item.sgpa) || 0) * (Number(item.credits) || 0), 0)
+  return { cgpa: (cgpa * credits - loggedPoints) / before, credits: before, upTo: first - 1, includesLogged: true }
+}
+
+export function routePath(plan, n, sgpa) {
+  return Array.from({ length: n }, (_, k) => (plan.P + sgpa * plan.credits * (k + 1)) / (plan.C + plan.credits * (k + 1)))
 }
 
 // ---------- validation: mirrors the server so we never send a doomed save ----------

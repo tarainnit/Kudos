@@ -1,6 +1,10 @@
 import { useState } from 'react'
+import { Icon, Switch } from './ui'
 
-export default function SettingsPage({ email, onChangeEmail, onChangePassword, onLogout, profile }) {
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'help.kudosigdtuw@gmail.com'
+const mailto = (subject, body) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+
+export default function SettingsPage({ email, onChangeEmail, onChangePassword, onLogout, profile, prefs, setPref }) {
   const [newEmail, setNewEmail] = useState(email || '')
   const [emailPassword, setEmailPassword] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
@@ -42,9 +46,18 @@ export default function SettingsPage({ email, onChangeEmail, onChangePassword, o
   }
 
   return <div className="stack-lg">
-    <header className="page-head"><h1>Settings</h1><p>Your sign-in details and account data.</p></header>
+    <header className="page-head"><div><h1>Settings</h1><p className="sub">Preferences, your sign-in details and account data.</p></div></header>
 
-    <section className="card">
+    <section className="panel">
+      <h2>Preferences</h2>
+      <ul className="prefs">
+        <li><div><b>Mascot reactions</b><p>The little speech bubble on the Overview.</p></div><Switch label="Mascot reactions" checked={prefs.reactions} onChange={(v) => setPref('reactions', v)} /></li>
+        <li><div><b>Celebrations</b><p>Confetti and cheers when something good happens.</p></div><Switch label="Celebrations" checked={prefs.celebrations} onChange={(v) => setPref('celebrations', v)} /></li>
+      </ul>
+      <p className="fine">Saved on this device only.</p>
+    </section>
+
+    <section className="card stack">
       <h2>Email</h2>
       <form className="stack" onSubmit={submitEmail}>
         <label className="field"><span className="label">Email address</span>
@@ -56,7 +69,7 @@ export default function SettingsPage({ email, onChangeEmail, onChangePassword, o
       </form>
     </section>
 
-    <section className="card">
+    <section className="card stack">
       <h2>Password</h2>
       <form className="stack" onSubmit={submitPassword}>
         <label className="field"><span className="label">Current password</span>
@@ -74,13 +87,22 @@ export default function SettingsPage({ email, onChangeEmail, onChangePassword, o
 
     <section className="card stack">
       <h2>Your data</h2>
-      <p className="muted">Download a backup of your profile, subjects and marks. This doesn't delete anything from your account.</p>
+      <p className="muted">Download a backup of your profile, subjects and marks.</p>
       <div><button className="btn btn-quiet" onClick={exportData}>Download my data</button></div>
     </section>
 
+    <section className="card stack">
+      <h2>Help and feedback</h2>
+      <p className="muted">Found a bug, or want a new feature? Tell us.</p>
+      {SUPPORT_EMAIL ? <div className="btn-grid">
+        <a className="btn btn-quiet" href={mailto('Kudos feedback', `Hi,\n\nMy feedback on Kudos:\n\n\n(Signed in as ${email})`)}><Icon name="mail" size={18} />Send feedback</a>
+        <a className="btn btn-quiet" href={mailto('Kudos feature request', `Hi,\n\nI'd love Kudos to:\n\n\n(Signed in as ${email})`)}><Icon name="spark" size={18} />Request a feature</a>
+      </div> : <p className="fine">Feedback email isn't set up yet.</p>}
+    </section>
+
     <section className="card split-row">
-      <div><h2>Sign out</h2><p className="muted">You'll need your email and password to come back.</p></div>
-      <button className="btn btn-quiet" onClick={onLogout}>Sign out</button>
+      <div><h2>Sign out</h2><p className="muted">You'll need your password to come back.</p></div>
+      <button className="btn btn-signout" onClick={onLogout}><Icon name="logout" size={18} />Sign out</button>
     </section>
   </div>
 }
